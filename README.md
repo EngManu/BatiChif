@@ -6,7 +6,7 @@ BatiChif existe en trois pièces qui se complètent et se testent séparément :
 
 | Pièce | Ce que c'est | Où |
 | --- | --- | --- |
-| **La plateforme** | Un fichier HTML unique, hors ligne, qui lit un plan, produit un métré, un DQE, un planning, un audit et des documents (PDF/Excel). Aucun serveur, aucune installation, aucune donnée qui sort de la machine. | [`dist/BatiChif.html`](dist/BatiChif.html) |
+| **La plateforme** | Un fichier HTML unique, hors ligne, qui lit un plan, permet de **dessiner et métrer à la souris** (onglet *Plan & métré*), puis produit un métré, un DQE, un planning, un audit et des documents (PDF/Excel). Aucun serveur, aucune installation, aucune donnée qui sort de la machine. | [`dist/BatiChif.html`](dist/BatiChif.html) |
 | **Les compétences** | 27 fiches métier au format ouvert **Agent Skills** : méthode, formules, points de contrôle, ratios, erreurs fréquentes. Utilisables par un humain, par la plateforme (onglet *Compétences*) et par n'importe quel agent. | [`skills/`](skills/) |
 | **Le moteur** | L'arithmétique, en Python, sans dépendance : quantités, cascade de prix, planning et chemin critique, audit. Les mêmes règles que la plateforme, utilisables en ligne de commande et en CI. | [`scripts/moteur/`](scripts/moteur/) |
 
@@ -46,9 +46,10 @@ BatiChif/
 ├── src/
 │   ├── head.html, body.html      ← squelette de la page
 │   ├── style.css                 ← feuille de style unique
-│   ├── js/                       ← modules : data, core, plan, agents, pipeline,
-│   │                               planning, docs, excel, equipe, base, historique,
-│   │                               skills, audit, onglets, ui, main
+│   ├── js/                       ← modules : data, core, plan, plan-metre,
+│   │                               plan-metre-ui, agents, pipeline, planning, docs,
+│   │                               excel, equipe, base, historique, skills, audit,
+│   │                               onglets, ui, main
 │   ├── js/vendor/                ← pdf.js + worker (base64), embarqués
 │   └── data/competences/         ← SOURCE UNIQUE des 27 compétences (JSON)
 ├── skills/<id>/SKILL.md          ← généré depuis src/data/competences (Agent Skills)
@@ -57,8 +58,11 @@ BatiChif/
 │   ├── validate_skills.py        ← conformité au format Agent Skills
 │   ├── batchif.py                ← CLI : audit, dqe, prix, metre, planning, skills
 │   └── moteur/                   ← quantites.py, prix.py, planning.py, audit.py
-├── tests/test_moteur.py          ← 24 tests (aucune dépendance)
+├── tests/test_moteur.py          ← 24 tests du moteur (aucune dépendance)
+├── tests/test_plan_metre_ui.py   ← parcours navigateur : dessin, quantités, P.U, note
+├── tests/test_plan_metre_pdf.py  ← chargement d'un vrai PDF, calibrage, 2 niveaux
 ├── examples/projet-demo.json     ← dossier complet exporté depuis la plateforme
+├── examples/plan-demo.pdf        ← plan de démonstration 2 niveaux (avec sa source .html)
 ├── references/                   ← index des normes, limites et sources
 ├── docs/                         ← architecture, guide, sources, mise sur GitHub
 ├── build.py                      ← assemble tout en un seul fichier HTML
@@ -97,6 +101,14 @@ Catalogue complet : [`skills/README.md`](skills/README.md).
 | --- | --- |
 | ![Compétences](docs/captures/competences.png) | ![Audit](docs/captures/audit.png) |
 
+| Onglet Plan & métré : dessin sur le plan | Fenêtre « Paramètres du plan & DCE » |
+| --- | --- |
+| ![Plan & métré](docs/captures/plan-metre.png) | ![Paramètres](docs/captures/plan-metre-parametres.png) |
+
+| Plan PDF réel, 2 pages, calibrage sur la cote |
+| --- |
+| ![Plan PDF](docs/captures/plan-metre-pdf.png) |
+
 ---
 
 ## Comment on utilise les compétences
@@ -133,6 +145,7 @@ de 10 × 8 m, sol portant 2 bars, hors gel 0,60 m »* — l'agent charge la fich
 | Onglet | Ce qu'on y fait |
 | --- | --- |
 | **Dépôt** | Déposer un plan (image ou PDF), décrire le projet, lancer le chiffrage, voir l'historique et le portefeuille. |
+| **Plan & métré** | Charger un plan PDF (multi-pages) ou une image, **dessiner les pièces à la souris**, calibrer l'échelle sur une cote, éditer chaque local (usage, hauteur, ouvertures, utilités), valider les P.U. Les quantités partent ensuite au chiffrage. *(ajout)* |
 | **Métré** | Quantités par pièce et par lot, plan de repérage, édition des lignes. |
 | **Chiffrage** | DQE par lot, décomposition, totaux HT / TVA / TTC, marge et frais. |
 | **Arbitrage** | Points de vigilance, variantes, écarts. |
@@ -143,6 +156,29 @@ de 10 × 8 m, sol portant 2 bars, hors gel 0,60 m »* — l'agent charge la fich
 | **Base** | Prix unitaires, gabarits d'ouvrages, sources. |
 | **Compétences** | 27 fiches métier : méthode, formules, checklists, ratios. *(ajout)* |
 | **Audit** | Score de préparation, constats gradués, rapport Markdown/CSV. *(ajout)* |
+
+## L'onglet Plan & métré, en trois minutes
+
+1. **Charger** un plan (`PDF` multi-pages ou image). Chaque niveau peut pointer
+   sur sa propre page ; les annotations restent attachées à la page d'origine.
+2. **Calibrer l'échelle** : outil *Échelle*, deux clics sur une cote connue,
+   saisie de la longueur réelle (« 10,00 ») — ou directement les pixels par mètre.
+   Sans échelle, aucune surface n'est calculée : c'est volontaire.
+3. **Dessiner** avec l'outil *Pièce* : un clic par angle, fermeture par le
+   premier point, double-clic ou `Entrée`. *Linéaire* pour les cloisons et
+   réseaux, *Point* pour les poteaux, regards et réservations.
+4. **Régler chaque local** : usage (séjour, chambre, salle de bain, garage…) qui
+   préremplit sol, murs, plinthes et utilités ; hauteur sous plafond ; nombre de
+   portes, fenêtres et baies (déduites des murs au-delà d'un seuil réglable).
+5. **Vérifier** les quantités en bas de l'écran, **valider les P.U** (chaque
+   ligne est marquée *validé* ou *à valider*) puis **envoyer au chiffrage** :
+   les ouvrages arrivent dans l'onglet *Chiffrage* et dans les *Documents*.
+
+Raccourcis : `P` pièce · `L` linéaire · `O` point · `C` échelle · `S` sélection ·
+`Suppr.` effacer · `Ctrl+Z` / `Ctrl+Y` annuler / rétablir · `Ctrl+molette` zoom.
+
+Sorties : note de caractéristiques **PDF** (aperçu intégré), **Markdown**,
+**DQE CSV**, **export/import JSON** du métré.
 
 ## Ce que BatiChif ne fait pas
 
@@ -165,6 +201,8 @@ de 10 × 8 m, sol portant 2 bars, hors gel 0,60 m »* — l'agent charge la fich
 python3 build.py --check              # assemblage + contrôles de structure
 python3 scripts/validate_skills.py    # conformité Agent Skills (name/description/liens)
 python3 -m pytest tests -q            # 24 tests du moteur
+python3 tests/test_plan_metre_ui.py   # parcours navigateur du métré (Playwright)
+python3 tests/test_plan_metre_pdf.py  # PDF de plan, calibrage, 2 niveaux
 python3 scripts/generer_skills.py --verifier   # les SKILL.md sont-ils à jour ?
 ```
 

@@ -28,9 +28,9 @@ fichier JSON, puis relancer `build.py` et `generer_skills.py`.
 L'ordre est déclaré dans `MODULES` (build.py) et compte :
 
 ```
-data → core → vendor/pdf.min → plan → agents → profil → pipeline → planning
-→ docs → excel → equipe → base → historique → skills → audit → ui → main
-→ onglets → vendor/pdf.worker.b64
+data → core → vendor/pdf.min → plan → plan-metre → agents → profil → pipeline
+→ planning → docs → excel → equipe → base → historique → skills → audit → ui → main
+→ plan-metre-ui → onglets → vendor/pdf.worker.b64
 ```
 
 `onglets.js` vient **après** `main.js` : il ajoute ses écouteurs
@@ -44,6 +44,8 @@ navigation une fois l'interface initialisée.
 | `data.js` | Lots (00 à 10), grandeurs de métré, BPU, cadences, règles, mentions, gabarits, sources | `App.DATA` |
 | `core.js` | État du projet, persistance `localStorage`, totaux, métré/chiffrage, bus d'événements | `App.core` |
 | `plan.js` | Lecture d'image/PDF, détection murs/ouvertures/pièces, plan de repérage | `App.plan` |
+| `plan-metre.js` | **Plan & métré** : étages, locaux, linéaires, points, échelle, quantités, postes et P.U validés, note et DQE | `App.planMetre` |
+| `plan-metre-ui.js` | Interface du métré : barre d'outils, canvas + SVG, arborescence, propriétés, tableaux, fenêtre DCE (aucun calcul : tout passe par `App.planMetre`) | `App.planMetreUi` |
 | `agents.js` | Agents métier par lot : ouvrages, quantités, prix, questions | `App.agents` |
 | `pipeline.js` | Orchestration : analyse → agents → ouvrages → planning → documents | `App.pipeline` |
 | `profil.js` | Profil d'entreprise : taux horaires, frais, bénéfice, TVA, trame documentaire | `App.profil` |
@@ -74,9 +76,54 @@ navigation une fois l'interface initialisée.
   analyse: { /* résultat de la lecture du plan */ },
   descriptif, cctp, hypothese, questions, etapes,
   planning:{ debut, pxJour, taches },
-  skills:  { appliquees: { [id]: date }, coches: { [id]: { [index]: true } } }
+  skills:  { appliquees: { [id]: date }, coches: { [id]: { [index]: true } } },
+  planMetre: { /* voir ci-dessous */ }
 }
 ```
+
+### Le métré sur plan (`planMetre`)
+
+```js
+planMetre: {
+  version: 1, actif: false,
+  dce:    { affaire, reference, indice, date, lot, maitreOuvrage, maitreOeuvre,
+            entreprise, notes },
+  echelle:{ pxM, cote, p1, p2, methode },          // pxM = pixels par mètre
+  hyp:    { hsp, hPlinthe, hauteurPorte, largeurPorte, largeurFenetre,
+            hauteurFenetre, largeurBaie, hauteurBaie, seuilBaie,
+            pertes, marge, tva, decimals },
+  pages:  [ { n, w, h } ],                          // dimensions de chaque page
+  pageCourante: 0,
+  etages: [ { id, nom, niveau, page } ],
+  locaux: [ { id, etageId, page, nom, type, points: [[x, y], …],
+              hsp, sol, mur, plinthe, ouvertures:{ portes, fenetres, baies },
+              uit:{ prises, lumieres, eau, evac, vmc }, wm2, note } ],
+  lineaires: [ { id, etageId, page, a, b, type, nom, hauteur, epaisseur } ],
+  points:    [ { id, etageId, page, p, type, nom, quantite } ],
+  pu:     { [ref]: { pu, valide, source } },        // P.U revus à la main
+  journal: [ { date, action } ]
+}
+```
+
+Deux règles portent tout le module :
+
+1. **Une seule unité de stockage : le pixel du plan.** Les points sont mémorisés
+   en coordonnées du plan (`viewBox` du SVG = dimensions du canvas) ; le passage
+   en mètres se fait uniquement au calcul, via `echelle.pxM`. Changer d'échelle
+   recalcule donc tout le métré sans retoucher le dessin, et un zoom d'affichage
+   ne modifie aucune donnée.
+2. **Aucune quantité sans échelle.** `pxM = 0` ⇒ toutes les surfaces valent 0 et
+   les alertes le disent. Il n'y a pas de valeur « par défaut » silencieuse.
+
+`App.planMetre` est un module de calcul pur : il ne touche jamais au DOM (testable
+en console), et `plan-metre-ui.js` ne calcule rien (il lit `quantites()`,
+`totauxPostes()`, `note()`). L'envoi au chiffrage (`envoyerAuChiffrage()`) est le
+seul point de contact avec `App.core` : il crée des ouvrages par lot, avec la
+référence BPU et le prix validé, exactement comme le fait `js/agents.js`.
+
+L'image du plan n'est **pas** persistée (plusieurs mégaoctets) : seules les
+coordonnées le sont. Au rechargement, on recharge le même fichier et les
+annotations se replacent.
 
 `skills` est ajouté par `js/skills.js` mais vit dans le projet : il est donc
 sauvegardé, exporté en JSON, repris dans l'historique et lu par l'audit — y

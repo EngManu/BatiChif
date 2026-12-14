@@ -1,7 +1,7 @@
 # BatiChif — raccourcis de développement
 PYTHON ?= python3
 
-.PHONY: all build skills test audit verifier clean aide
+.PHONY: all build skills test audit verifier verifier-ui clean aide
 
 aide:
 	@echo "make build     assemble dist/BatiChif.html depuis src/"
@@ -9,6 +9,7 @@ aide:
 	@echo "make test      lance les 24 tests du moteur"
 	@echo "make audit     audite examples/projet-demo.json"
 	@echo "make verifier  build + skills + validate + tests (ce que fait la CI)"
+	@echo "make verifier-ui  parcours navigateur : plan & métré, PDF, calibrage"
 	@echo "make all       tout régénérer"
 
 all: build skills
@@ -30,6 +31,10 @@ verifier: build skills
 	$(PYTHON) scripts/validate_skills.py
 	$(PYTHON) scripts/generer_skills.py --verifier
 	$(PYTHON) -m pytest tests -q
+
+verifier-ui: build
+	$(PYTHON) tests/test_plan_metre_ui.py
+	$(PYTHON) tests/test_plan_metre_pdf.py
 
 clean:
 	find . -name '__pycache__' -type d -prune -exec rm -rf {} +

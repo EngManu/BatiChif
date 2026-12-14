@@ -30,6 +30,7 @@ MODULES = [
     ("js/core.js", "cœur : projet, pièces, ouvrages, métré, chiffrage"),
     ("js/vendor/pdf.min.js", "pdf.js (lecture des plans PDF)"),
     ("js/plan.js", "lecture du plan, détection murs/ouvertures/pièces"),
+    ("js/plan-metre.js", "plan & métré : étages, locaux, quantités, P.U validés"),
     ("js/agents.js", "agents métier par lot"),
     ("js/profil.js", "profil entreprise : marge, TVA, mentions"),
     ("js/pipeline.js", "orchestration du chiffrage complet"),
@@ -43,7 +44,8 @@ MODULES = [
     ("js/audit.js", "contrôle qualité du chiffrage"),
     ("js/ui.js", "interface : onglets et rendus"),
     ("js/main.js", "démarrage"),
-    ("js/onglets.js", "onglets additionnels — chargé après main.js (Compétences, Audit)"),
+    ("js/plan-metre-ui.js", "plan & métré : dessin sur plan, paramètres DCE, tableaux"),
+    ("js/onglets.js", "onglets additionnels — chargé après main.js (Plan & métré, Compétences, Audit)"),
     ("js/vendor/pdf.worker.b64.js", "worker pdf.js embarqué (base64)"),
 ]
 

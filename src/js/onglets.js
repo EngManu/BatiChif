@@ -5,7 +5,8 @@
    le bouton est créé dans #onglets, la section dans #tabs, et le rendu est
    branché sur App.ui / App.onglets.
 
-   Utilisé par js/skills.js (« Compétences ») et js/audit.js (« Audit »).
+   Utilisé par js/plan-metre-ui.js (« Plan & métré »), js/skills.js (« Compétences »)
+   et js/audit.js (« Audit »).
    ============================================================================ */
 window.App = window.App || {};
 
@@ -56,6 +57,7 @@ App.onglets = (function () {
 
   function init() {
     /* enregistrement des onglets fournis par les modules présents */
+    if (App.planMetreUi && App.planMetreUi.rendre) ajouter('planmetre', '📐 Plan & métré', App.planMetreUi.rendre);
     if (App.skills && App.skills.rendre) ajouter('skills', '🧠 Compétences', App.skills.rendre);
     if (App.audit && App.audit.rendre) ajouter('audit', '🔍 Audit', App.audit.rendre);
 

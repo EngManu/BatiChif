@@ -24,13 +24,110 @@ lisible immédiatement.
   reprendre un dossier, comparer plusieurs projets dans une analyse de
   portefeuille (PDF ou Excel).
 
-## 2. Métré — vérifier avant de chiffrer
+## 2. Plan & métré — dessiner, coter, valider
+
+C'est l'onglet de travail sur plan. Il remplace le crayon, la règle et le
+tableau de report : tout ce qui est mesuré ici alimente le chiffrage.
+
+### 2.1 Charger le plan
+
+- **Charger un plan (PDF / image)** : un PDF multi-pages est lu page par page,
+  une image est prise telle quelle. Tout se passe en local (pdf.js embarqué).
+- **Changer de page** avec `◀` / `▶` : chaque niveau peut pointer sur sa propre
+  page (`p1`, `p2` dans la liste des étages sert à rattacher le niveau courant).
+- Les annotations sont **conservées dans le projet** ; l'image du plan, non.
+  Après un rechargement de la page, il suffit de recharger le même plan : les
+  pièces, linéaires et points reviennent à leur place.
+- Sans plan, on peut quand même saisir les paramètres et les locaux : un fond
+  quadrillé sert de support au dessin.
+
+### 2.2 Régler l'échelle (indispensable)
+
+`⚙ Paramètres du plan (DCE)` → section 2 :
+
+- **Calibrage** : outil `Échelle`, deux clics sur une cote connue du plan
+  (« 10,00 » entre deux amorces), saisie de la longueur réelle, *Appliquer*.
+  Le résultat s'affiche en pixels par mètre.
+- **Direct** : saisir les pixels par mètre (un 1/100 scanné à 300 dpi ≈ 118 px/m,
+  un 1/50 ≈ 236 px/m).
+- Sans échelle, les surfaces restent à zéro et un avertissement le dit : c'est
+  volontaire, aucun chiffre n'est inventé.
+- Contrôle : recalibrer sur une **seconde** cote indépendante. Deux pour cent
+  d'écart suffisent à fausser un métré.
+
+Dans la même fenêtre : données d'affaire du DCE (affaire, référence, indice,
+date, lot, maître d'ouvrage, maître d'œuvre, entreprise, observations) reprises
+dans la note ; hypothèses de métré (HSP par défaut, hauteur de plinthe, seuil de
+déduction des baies, dimensions de portes/fenêtres/baies, pertes, marge, TVA) ;
+et les remises à zéro.
+
+### 2.3 Dessiner
+
+| Outil | Geste | Sert à |
+| --- | --- | --- |
+| **Pièce** (`P`) | un clic par angle ; fermeture par le premier point, double-clic ou `Entrée` | surfaces de sol, plafonds, murs |
+| **Linéaire** (`L`) | deux clics (début, fin) ; le tracé continue ensuite | cloisons, réseaux, gaines |
+| **Point** (`O`) | un clic | poteau, regard, réservation |
+| **Échelle** (`C`) | deux clics + une cote | calibrage |
+| **Sélection** (`S`) | clic sur un élément ; glisser un sommet pour corriger | édition |
+
+`Échap` annule le tracé en cours, `Suppr.` efface l'élément sélectionné,
+`Ctrl+Z` / `Ctrl+Y` annulent et rétablissent (40 niveaux), `Ctrl+molette` zoome,
+bouton du milieu (ou `Maj`+glisser) déplace le plan.
+
+### 2.4 Régler un local
+
+Panneau de droite : **nom**, **usage** (13 types : séjour, chambre, cuisine,
+salle de bain, WC, bureau, circulation, entrée, local technique, buanderie,
+garage, terrasse, autre), **étage**, **hauteur sous plafond**, **chauffage en
+W/m²**, **revêtement de sol** et **revêtement mural**, **plinthes**,
+**ouvertures** (portes, fenêtres, baies) et **utilités** (prises, points
+lumineux, points d'eau, évacuations, bouches VMC).
+
+Changer d'usage **préremplit** les finitions et les utilités du type : c'est un
+point de départ, chaque valeur reste modifiable. Les mesures calculées
+(surface, périmètre, murs nets, plafond, plinthes, puissance de chauffage) sont
+affichées juste dessous.
+
+Règles appliquées, visibles dans la note :
+
+- murs nets = périmètre × HSP − surfaces des ouvertures dépassant le seuil ;
+- plinthes = périmètre − largeur des portes et des baies ;
+- chauffage ≈ surface × W/m² du type.
+
+### 2.5 Quantités et prix unitaires
+
+En bas de l'écran, deux tableaux :
+
+- **Quantités par local** : une ligne par local, totaux en pied ;
+- **Prix unitaires** : un poste par ouvrage généré, avec lot, unité, quantité,
+  P.U modifiable et case **validé**. Un P.U modifié passe en *à valider* jusqu'à
+  confirmation — `✓ Valider tous les P.U` clôt la revue.
+
+Puis :
+
+- **→ Envoyer au chiffrage** : crée les ouvrages correspondants dans le projet
+  (onglet *Chiffrage* et *Documents*), avec la référence et le prix validés ;
+- **DQE (CSV)** : bordereau prêt pour le tableur ;
+- **Note (Markdown)** et **Aperçu de la note** → **PDF** : la note de
+  caractéristiques (locaux, surfaces, finitions, utilités, DQE, points à lever)
+  avec l'en-tête d'affaire du DCE ;
+- **Exporter / Importer le métré (JSON)** : pour archiver ou échanger un métré.
+
+### 2.6 Ce que l'onglet refuse de faire
+
+- Il ne devine pas l'échelle : sans calibrage, pas de surfaces.
+- Il ne fusionne pas deux annotations qui se chevauchent : à vous de corriger.
+- Il n'invente pas de prix : les P.U par défaut sont **indicatifs** et doivent
+  être remplacés par la base de l'entreprise (onglet *Profil*, import CSV).
+
+## 3. Métré — vérifier avant de chiffrer
 
 Le métré affiche les quantités par pièce et par lot. Toute quantité doit
 pouvoir répondre à trois questions : **d'où vient-elle**, **quelle formule**,
 **quel plan**. Les quantités sans formule sont signalées par l'audit.
 
-## 3. Chiffrage — construire le prix
+## 4. Chiffrage — construire le prix
 
 Par lot (00 à 10), chaque ouvrage porte ses lignes (désignation, unité,
 quantité, prix unitaire, total). Le pied de page donne HT, TVA et TTC.
@@ -44,7 +141,7 @@ déboursé sec × (1 + frais de chantier) × (1 + bénéfice)   → prix de vent
 Les pourcentages se **composent**, ils ne s'additionnent pas : c'est l'erreur
 la plus fréquente en chiffrage (voir `skills/chiffrage-dqe/SKILL.md`).
 
-## 4. Compétences — passer le dossier au crible métier
+## 5. Compétences — passer le dossier au crible métier
 
 L'onglet **Compétences** liste les 27 fiches. Deux façons de travailler :
 
@@ -57,7 +154,7 @@ Une fiche appliquée ouvre sa **méthode**, ses **formules**, ses **ratios** et 
 point, c'est acter qu'on l'a vérifié : l'avancement se suit et les points
 restants alimentent l'audit. Chaque fiche s'exporte en Markdown (`⬇ Fiche`).
 
-## 5. Audit — savoir si le dossier peut sortir
+## 6. Audit — savoir si le dossier peut sortir
 
 L'audit ne juge pas la justesse des prix : il vérifie la **cohérence**.
 
@@ -81,7 +178,7 @@ Le rapport s'exporte en **Markdown** (à joindre au dossier) ou en **CSV**
 > Le score n'est qu'un indicateur : un seul constat *bloquant* interdit la
 > diffusion, même si le score reste élevé.
 
-## 6. Documents — ce qui sort de la plateforme
+## 7. Documents — ce qui sort de la plateforme
 
 - **Dossier complet (PDF)** : devis, DQE, CCTP, planning, mentions, conditions.
 - **DQE / DPGF (CSV, Excel)** : bordereau prêt à être repris dans un marché.
@@ -91,7 +188,7 @@ Le rapport s'exporte en **Markdown** (à joindre au dossier) ou en **CSV**
 Tous les montants restent modifiables dans l'aperçu avant export : une ligne de
 prix se corrige dans le document lui-même.
 
-## 7. Profil — l'entreprise dans la machine
+## 8. Profil — l'entreprise dans la machine
 
 Raison sociale, SIRET, taux horaires par métier, coefficient départemental,
 frais de chantier, bénéfice, TVA, trame documentaire (mentions, garanties,
