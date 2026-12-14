@@ -53,7 +53,9 @@ App.agents = (function () {
     const txt = ((p.descriptif || '') + ' ' + (p.cctp || '')).toLowerCase();
     const R = p.hypothese || D.REGLES;
 
-    const pieces = (p.pieces || []).map(x => Object.assign({ _nom: false }, x));
+    /* une pièce déjà nommée par le métré sur plan garde son nom et son type :
+       les agents ne renomment pas un « Séjour » en « Cuisine » d'après sa surface */
+    const pieces = (p.pieces || []).map(x => Object.assign({ _nom: !!(x.nom && x.type) }, x));
     pieces.sort((x, y) => y.surface - x.surface);
 
     const nbHumide = /salle de bain|sdb|salle d'eau/.test(txt) ? 1 : 0;

@@ -47,9 +47,9 @@ BatiChif/
 │   ├── head.html, body.html      ← squelette de la page
 │   ├── style.css                 ← feuille de style unique
 │   ├── js/                       ← modules : data, core, plan, plan-metre,
-│   │                               plan-metre-ui, agents, pipeline, planning, docs,
-│   │                               excel, equipe, base, historique, skills, audit,
-│   │                               onglets, ui, main
+│   │                               plan-metre-ui, liaison, agents, pipeline,
+│   │                               planning, docs, excel, equipe, base, historique,
+│   │                               skills, audit, onglets, ui, main
 │   ├── js/vendor/                ← pdf.js + worker (base64), embarqués
 │   └── data/competences/         ← SOURCE UNIQUE des 27 compétences (JSON)
 ├── skills/<id>/SKILL.md          ← généré depuis src/data/competences (Agent Skills)
@@ -61,6 +61,7 @@ BatiChif/
 ├── tests/test_moteur.py          ← 24 tests du moteur (aucune dépendance)
 ├── tests/test_plan_metre_ui.py   ← parcours navigateur : dessin, quantités, P.U, note
 ├── tests/test_plan_metre_pdf.py  ← chargement d'un vrai PDF, calibrage, 2 niveaux
+├── tests/test_liaison.py         ← plan actif, chiffrage par défaut, indivisibles
 ├── examples/projet-demo.json     ← dossier complet exporté depuis la plateforme
 ├── examples/plan-demo.pdf        ← plan de démonstration 2 niveaux (avec sa source .html)
 ├── references/                   ← index des normes, limites et sources
@@ -101,6 +102,10 @@ Catalogue complet : [`skills/README.md`](skills/README.md).
 | --- | --- |
 | ![Compétences](docs/captures/competences.png) | ![Audit](docs/captures/audit.png) |
 
+| Démo : plan, métré et chiffrage par défaut | Récapitulatif du chiffrage par défaut |
+| --- | --- |
+| ![Démo](docs/captures/liaison-planmetre.png) | ![Récapitulatif](docs/captures/liaison-recap.png) |
+
 | Onglet Plan & métré : dessin sur le plan | Fenêtre « Paramètres du plan & DCE » |
 | --- | --- |
 | ![Plan & métré](docs/captures/plan-metre.png) | ![Paramètres](docs/captures/plan-metre-parametres.png) |
@@ -140,12 +145,48 @@ de 10 × 8 m, sol portant 2 bars, hors gel 0,60 m »* — l'agent charge la fich
 
 ---
 
+## Le plan fait foi, le chiffrage par défaut existe toujours
+
+Un seul plan travaille pour tous les onglets : celui chargé dans **Plan & métré**
+(ou déposé dans **Dépôt**). Il devient le *plan actif* du projet, et un bandeau
+le rappelle en haut de chaque onglet avec les montants à jour :
+
+```
+Plan actif : plan-demo.pdf · 7 locaux · 70,00 m² · 100 px/m
+Chiffrage par défaut : 159 268,10 € HT · 17 ouvrages · 5 indivisibles ajoutés
+```
+
+Le bouton **⚡ Chiffrage par défaut** (présent sur chaque onglet et dans l'onglet
+Plan & métré) enchaîne toujours les mêmes étapes :
+
+1. **le plan devient les pièces du projet** — surfaces, périmètres, usage de
+   chaque local (les noms et types du plan ne sont pas écrasés par les heuristiques) ;
+2. **les agents métier chiffrent leur lot** — c'est l'équipe spécialisée :
+   terrassement, gros œuvre, couverture, lots techniques, finitions… ;
+3. **les indivisibles manquants sont ajoutés** — ce qu'une pièce exige même
+   quand le plan ne le dessine pas : prises, interrupteurs, plinthes, portes,
+   évacuations, faïence, VMC, chauffage. Un poste déjà chiffré par un agent
+   n'est jamais doublé ;
+4. **planning, totaux et récapitulatif** — puis Métré, Chiffrage, Planning,
+   Documents et Audit lisent tous ce même chiffrage.
+
+Deux garde-fous volontaires :
+
+- **pas d'échelle, pas de chiffrage** : sans calibrage les surfaces valent zéro,
+  le bouton refuse plutôt que d'inventer ;
+- **plan chargé mais aucune pièce dessinée** : le chiffrage est refusé avec un
+  message explicite, pour ne pas chiffrer un autre plan que celui affiché.
+
+Une **démo complète** est disponible partout (bouton `🧪 Démo`) : elle génère un
+plan de maison 10 × 7 m (7 locaux meublés en équipements), le métré, puis le
+chiffrage par défaut — de quoi voir toute la chaîne sans charger de fichier.
+
 ## Ce que fait la plateforme
 
 | Onglet | Ce qu'on y fait |
 | --- | --- |
 | **Dépôt** | Déposer un plan (image ou PDF), décrire le projet, lancer le chiffrage, voir l'historique et le portefeuille. |
-| **Plan & métré** | Charger un plan PDF (multi-pages) ou une image, **dessiner les pièces à la souris**, calibrer l'échelle sur une cote, éditer chaque local (usage, hauteur, ouvertures, utilités), valider les P.U. Les quantités partent ensuite au chiffrage. *(ajout)* |
+| **Plan & métré** | Charger un plan PDF (multi-pages) ou une image, **dessiner les pièces à la souris**, calibrer l'échelle sur une cote, éditer chaque local (usage, hauteur, ouvertures, utilités), valider les P.U. Un bouton **⚡ Chiffrage par défaut** envoie le plan aux agents, indivisibles compris. *(ajout)* |
 | **Métré** | Quantités par pièce et par lot, plan de repérage, édition des lignes. |
 | **Chiffrage** | DQE par lot, décomposition, totaux HT / TVA / TTC, marge et frais. |
 | **Arbitrage** | Points de vigilance, variantes, écarts. |
@@ -203,6 +244,7 @@ python3 scripts/validate_skills.py    # conformité Agent Skills (name/descripti
 python3 -m pytest tests -q            # 24 tests du moteur
 python3 tests/test_plan_metre_ui.py   # parcours navigateur du métré (Playwright)
 python3 tests/test_plan_metre_pdf.py  # PDF de plan, calibrage, 2 niveaux
+python3 tests/test_liaison.py         # plan actif, chiffrage par défaut, onglets liés
 python3 scripts/generer_skills.py --verifier   # les SKILL.md sont-ils à jour ?
 ```
 

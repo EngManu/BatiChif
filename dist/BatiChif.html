@@ -537,6 +537,45 @@ tr:has(.doc-input:focus) td { background: #f0f9ff; }
   .pm-bas-grille { grid-template-columns: 1fr; }
 }
 
+/* ============================================================
+   Liaison des onglets (js/liaison.js) — bandeau plan actif
+   ============================================================ */
+.lb-bandeau {
+  display: flex; align-items: flex-start; gap: 12px;
+  background: linear-gradient(180deg, #ecfeff, #f8fafc);
+  border: 1px solid #a5f3fc; border-left: 4px solid var(--accent);
+  border-radius: 12px; padding: 10px 14px; margin-bottom: 14px;
+  box-shadow: var(--ombre);
+}
+.lb-ic { font-size: 20px; line-height: 1.2; }
+.lb-txt { flex: 1; min-width: 0; font-size: 13px; color: var(--encre-douce); }
+.lb-ligne { font-size: 13px; }
+.lb-ligne b { color: var(--encre); }
+.lb-ligne-2 { margin-top: 2px; }
+.lb-date { color: var(--encre-faible); }
+.lb-pousse { flex: 0 0 0; }
+.lb-actions { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+@media (max-width: 1100px) {
+  .lb-bandeau { flex-wrap: wrap; }
+  .lb-actions { width: 100%; justify-content: flex-start; }
+}
+
+/* récapitulatif du chiffrage par défaut */
+.pm-modale-chiffrage { width: min(980px, 94vw); }
+.pm-recap {
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px;
+}
+.pm-recap div {
+  background: #f8fafc; border-radius: 10px; padding: 8px 10px;
+  display: flex; flex-direction: column;
+}
+.pm-recap span { font-size: 10.5px; text-transform: uppercase; letter-spacing: .04em; color: var(--encre-faible); }
+.pm-recap b { font-size: 15px; }
+.pm-recap .pm-ttc { background: #ecfeff; }
+.pm-recap .pm-ttc b { color: var(--accent-fonce); }
+.pm-journal { margin: 0; padding-left: 18px; font-size: 12.5px; color: var(--encre-douce); }
+.pm-journal li { margin: 3px 0; }
+
 </style>
 
 
@@ -1806,7 +1845,7 @@ App.planMetre = (function () {
       hyp: {
         hsp: 2.50, hPlinthe: 0.10, hauteurPorte: 2.04, largeurPorte: 0.90,
         largeurFenetre: 1.20, hauteurFenetre: 1.25, largeurBaie: 2.40, hauteurBaie: 2.15,
-        seuilBaie: 1.00, pertes: 0.05, marge: 0.02, tva: 20, decimals: 2
+        seuilBaie: 1.00, hFaience: 2.00, pertes: 0.05, marge: 0.02, tva: 20, decimals: 2
       },
       pages: [],
       pageCourante: 0,
@@ -2173,12 +2212,15 @@ App.planMetre = (function () {
     const qs = quantitesToutes();
     const somme = (filtre) => qs.reduce((s, x) => s + (filtre(x.local, x.q) ? x.q.surface : 0), 0);
 
-    add('CAR01', somme((l) => l.sol === 'carrelage') * pertes, 'sols carrelés + ' + Math.round(num(h.pertes, 0.05) * 100) + ' % de pertes');
-    add('REV01', somme((l) => l.sol === 'souple') * pertes, 'sols souples + pertes');
-    add('SOL03', somme((l) => l.sol === 'parquet') * pertes, 'parquets + pertes');
-    add('PEI01', qs.reduce((s, x) => s + (x.local.mur === 'peinture' ? x.q.murs : 0), 0), 'murs nets déduction faite des baies');
-    add('CAR02', qs.reduce((s, x) => s + (x.local.mur === 'faience' ? x.q.murs : 0), 0), 'faïence sur murs nets');
-    add('END02', qs.reduce((s, x) => s + (x.local.mur === 'enduit' ? x.q.murs : 0), 0), 'enduit sur murs nets');
+    /* quantités de finition : mêmes règles que les indivisibles (faïence limitée
+       à sa hauteur, pertes comprises) pour que le tableau et le chiffrage concordent */
+    const F = surfacesParFinition();
+    add('CAR01', F.carrelage, 'sols carrelés + ' + Math.round(num(h.pertes, 0.05) * 100) + ' % de pertes');
+    add('REV01', F.souple, 'sols souples + pertes');
+    add('SOL03', F.parquet, 'parquets + pertes');
+    add('PEI01', F.peinture, 'murs nets déduction faite des baies');
+    add('CAR02', F.faience, 'faïence jusqu\'à ' + C().fmt(num(h.hFaience, 2), 2) + ' m de haut');
+    add('END02', F.enduit, 'enduit sur murs nets');
     add('PEI02', qs.reduce((s, x) => s + x.q.plafond, 0), 'plafonds');
     add('PLI01', qs.reduce((s, x) => s + (x.local.plinthe ? x.q.plinthes : 0), 0), 'linéaire de plinthes, portes déduites');
 
@@ -2493,6 +2535,219 @@ App.planMetre = (function () {
     return true;
   }
 
+  /* ================================================================
+     PONT AVEC LE PROJET — le plan chargé devient le plan du projet
+     ================================================================ */
+
+  /* correspondance usage de local → type de pièce attendu par les agents */
+  const TYPE_PIECE = {
+    sejour: 'seche', chambre: 'seche', bureau: 'seche', autre: 'seche',
+    cuisine: 'humide', sdb: 'humide', wc: 'humide', buanderie: 'humide',
+    circulation: 'circulation', entree: 'circulation',
+    garage: 'technique', technique: 'technique', terrasse: 'terrasse'
+  };
+
+  function definirPlanActif(nom, pages) {
+    const p = C().getProjet();
+    if (!p) return null;
+    p.planActif = {
+      nom: nom || 'plan',
+      pages: (pages || []).length,
+      date: new Date().toISOString(),
+      source: 'plan-metre',
+      pxM: r3(pxM())
+    };
+    sauver();
+    return p.planActif;
+  }
+  function planActif() {
+    const p = C().getProjet();
+    return (p && p.planActif) || null;
+  }
+
+  /* surfaces par famille de revêtement, avec les pertes */
+  function surfacesParFinition() {
+    const h = etat().hyp;
+    const pertes = 1 + num(h.pertes, 0.05);
+    const hFaience = num(h.hFaience, 2);      /* hauteur de faïence, pas toute la hauteur */
+    const s = { carrelage: 0, souple: 0, parquet: 0, beton: 0, faience: 0, peinture: 0, enduit: 0, aucun: 0, plinthes: 0 };
+    quantitesToutes().forEach(x => {
+      const l = x.local, q = x.q;
+      s[l.sol] = num(s[l.sol]) + q.surface * (l.sol === 'beton' ? 1 : pertes);
+      if (l.mur === 'faience') {
+        /* faïence : périmètre × hauteur de faïence, moins les baies déduites au prorata */
+        const brut = q.perimetre * Math.min(num(q.hsp, 2.5), hFaience);
+        s.faience += Math.max(0, brut - num(q.deduit));
+      } else {
+        s[l.mur] = num(s[l.mur]) + q.murs;
+      }
+      if (l.plinthe) s.plinthes += q.plinthes;
+    });
+    Object.keys(s).forEach(k => { s[k] = r3(s[k]); });
+    return s;
+  }
+
+  /* ce qu'une pièce exige même quand le plan ne le dessine pas :
+     interrupteur, prise, point d'eau, porte, plinthes, revêtement… */
+  function indivisibles(alt) {
+    const a = alt || {};
+    const T = totauxGlobaux();
+    const e = etat();
+    const F = surfacesParFinition();
+    const h = e.hyp;
+    const cloisons = e.lineaires.filter(x => x.type === 'cloison')
+      .reduce((s, x) => s + enMetres(dist(x.a, x.b)) * num(x.hauteur, h.hsp), 0);
+    const points = e.points.reduce((s, x) => s + num(x.quantite, 1), 0);
+    /* sans plan dessiné : on ne retient que les indivisibles calculables
+       à partir des pièces du projet (plinthes, chauffage) */
+    if (!locaux().length) {
+      const surf = num(a.surface, 0);
+      const perim = num(a.perimetre, 0);
+      const L0 = [
+        { ref: 'PLI01', lot: '07', libelle: 'Plinthes', unite: 'ml', qte: perim },
+        { ref: 'CHA01', lot: '06', libelle: 'Chauffage (puissance estimée)', unite: 'kW', qte: r3(surf * 50 / 1000) }
+      ];
+      return L0.filter(x => num(x.qte) > 0.0005);
+    }
+    const L = [
+      { ref: 'ELC03', lot: '06', libelle: 'Prises électriques', unite: 'u', qte: T.prises },
+      { ref: 'ELC04', lot: '06', libelle: 'Interrupteurs (1 par local)', unite: 'u', qte: T.nbLocaux },
+      { ref: 'MEN02', lot: '05', libelle: 'Portes intérieures', unite: 'u', qte: T.portes },
+      { ref: 'MEN01', lot: '05', libelle: 'Fenêtres et baies', unite: 'u', qte: T.fenetres + T.baies },
+      { ref: 'PLB02', lot: '06', libelle: "Points d'eau", unite: 'u', qte: T.eau },
+      { ref: 'PLB03', lot: '06', libelle: 'Évacuations', unite: 'ml', qte: T.evacML },
+      { ref: 'CVC02', lot: '06', libelle: 'VMC (installation)', unite: 'u', qte: T.vmc > 0 ? 1 : 0 },
+      { ref: 'CAR01', lot: '07', libelle: 'Carrelage sol (fourniture + pose)', unite: 'm²', qte: F.carrelage },
+      { ref: 'CAR02', lot: '07', libelle: 'Faïence murale', unite: 'm²', qte: F.faience },
+      { ref: 'REV01', lot: '07', libelle: 'Revêtement de sol souple', unite: 'm²', qte: F.souple },
+      { ref: 'SOL03', lot: '07', libelle: 'Parquet', unite: 'm²', qte: F.parquet },
+      { ref: 'PEI01', lot: '07', libelle: 'Peinture murs', unite: 'm²', qte: F.peinture },
+      { ref: 'PEI02', lot: '07', libelle: 'Peinture plafonds', unite: 'm²', qte: T.plafond },
+      { ref: 'END02', lot: '07', libelle: 'Enduit mural', unite: 'm²', qte: F.enduit },
+      { ref: 'PLI01', lot: '07', libelle: 'Plinthes', unite: 'ml', qte: F.plinthes },
+      { ref: 'CLO01', lot: '03', libelle: 'Cloisons (linéaires × hauteur)', unite: 'm²', qte: r3(cloisons) },
+      { ref: 'CHA01', lot: '06', libelle: 'Chauffage (puissance estimée)', unite: 'kW', qte: T.chauffageKW },
+      { ref: 'PTS01', lot: '02', libelle: 'Points singuliers relevés', unite: 'u', qte: points }
+    ];
+    return L.filter(x => num(x.qte) > 0.0005);
+  }
+
+  /* prix et libellé d'une référence : BPU du projet, puis recueil du métré */
+  function prixEtLibelle(ref) {
+    const p = C() && C().getProjet();
+    const poste = p && (p.postes || []).find(x => x.ref === ref);
+    const recueil = POSTES.find(x => x.ref === ref);
+    const pu = num(poste ? poste.pu : 0, 0) || num(recueil ? recueil.pu : 0, 0);
+    return {
+      designation: (poste && poste.designation) || (recueil && recueil.designation) || ref,
+      unite: (poste && poste.unite) || (recueil && recueil.unite) || '',
+      pu: pu,
+      source: poste ? 'BPU du projet' : (recueil ? 'recueil du métré' : 'à chiffrer')
+    };
+  }
+
+  /* compléments : les indivisibles absents du chiffrage produit par les agents */
+  function complements(ouvragesExistants, alt) {
+    const presents = {};
+    (ouvragesExistants || []).forEach(o => (o.lignes || []).forEach(l => {
+      if (num(l.qte) > 0.0005) presents[l.ref] = true;
+    }));
+    const manquants = indivisibles(alt).filter(x => !presents[x.ref]).map(x => {
+      const d = prixEtLibelle(x.ref);
+      return {
+        id: C().uid(), ref: x.ref, designation: x.libelle + ' — ' + d.designation,
+        unite: x.unite || d.unite, qte: x.qte, pu: d.pu, lot: x.lot,
+        total: r3(x.qte * d.pu), source: d.source
+      };
+    });
+    return manquants;
+  }
+
+  /* le plan alimente le projet : pièces, analyse, image de référence */
+  function synchroniserProjet() {
+    const p = C().getProjet();
+    if (!p) return { pieces: 0, surface: 0 };
+    const ls = locaux();
+    const etagesParId = {};
+    etages().forEach(et => { etagesParId[et.id] = et.nom; });
+    p.pieces = ls.map(l => {
+      const q = quantites(l);
+      const libelle = (TYPES[l.type] || {}).libelle || l.type;
+      const generique = /^local\s*\d+$/i.test(l.nom || '');
+      return {
+        id: l.id,
+        nom: generique ? libelle + (etages().length > 1 ? ' — ' + (etagesParId[l.etageId] || '') : '') : l.nom,
+        type: TYPE_PIECE[l.type] || 'seche',
+        surface: r3(q.surface),
+        perimetre: r3(q.perimetre),
+        etage: etagesParId[l.etageId] || '',
+        localId: l.id,
+        hsp: q.hsp
+      };
+    });
+    const T = totauxGlobaux();
+    const e = etat();
+    const k = pxM();
+    const pages = e.pages || [];
+    const largeur = pages.length ? Math.max.apply(null, pages.map(x => x.w)) : 0;
+    const hauteur = pages.length ? Math.max.apply(null, pages.map(x => x.h)) : 0;
+    const ouvre = [];
+    ['portes', 'fenetres', 'baies'].forEach(k2 => {
+      const n = Math.round(num((T[k2])));
+      const larg = k2 === 'portes' ? e.hyp.largeurPorte : k2 === 'fenetres' ? e.hyp.largeurFenetre : e.hyp.largeurBaie;
+      for (let i = 0; i < n; i++) ouvre.push({ type: k2, largeur: num(larg) });
+    });
+    const ancienne = p.analyse || {};
+    p.analyse = Object.assign({}, ancienne, {
+      source: 'plan-metre',
+      pxM: k,
+      confiance: k > 0 ? 'bonne' : 'faible',
+      surfaceEmprise: r3(largeur && hauteur && k > 0 ? (largeur / k) * (hauteur / k) : T.surface),
+      mlMurs: T.perimetre,
+      nbMurs: e.lineaires.filter(x => x.type === 'cloison').length + 4,
+      ouvertures: ouvre,
+      piecesBrutes: (ancienne.piecesBrutes || []),
+      emprise: largeur && hauteur ? { w: largeur, h: hauteur } : (ancienne.emprise || { w: 0, h: 0 })
+    });
+    if (!p.images || !p.images.length) {
+      p.images = [{ nom: (planActif() || {}).nom || 'plan chargé', largeur: largeur, hauteur: hauteur, dataUrl: null }];
+    }
+    journaliser('Synchronisation du projet : ' + p.pieces.length + ' pièces, ' + C().fmt(T.surface, 2) + ' m²');
+    sauver();
+    return { pieces: p.pieces.length, surface: T.surface, ouvertures: ouvre.length, locaux: ls.length };
+  }
+
+  /* ---------------- démonstration : un plan et un métré prêts à l'emploi */
+  function chargerDemo() {
+    const e = etat();
+    e.echelle = { pxM: 100, cote: 10, p1: null, p2: null, methode: 'directe' };
+    e.pages = [{ n: 1, w: 1100, h: 800 }];
+    e.pageCourante = 0;
+    e.etages = []; e.locaux = []; e.lineaires = []; e.points = []; e.pu = {};
+    if (!e.dce.affaire) e.dce.affaire = 'Démo — maison 10 × 7 m';
+    if (!e.dce.reference) e.dce.reference = 'DEMO-2026';
+    const et = ajouterEtage('Rez-de-chaussée', 0);
+    const pieces = [
+      ['Séjour', 'sejour', [[50, 60], [500, 60], [500, 410], [50, 410]], { portes: 1, fenetres: 2, baies: 1 }],
+      ['Cuisine', 'cuisine', [[500, 60], [800, 60], [800, 410], [500, 410]], { portes: 1, fenetres: 1, baies: 0 }],
+      ['Chambre 1', 'chambre', [[800, 60], [1050, 60], [1050, 410], [800, 410]], { portes: 1, fenetres: 1, baies: 0 }],
+      ['Chambre 2', 'chambre', [[50, 410], [400, 410], [400, 760], [50, 760]], { portes: 1, fenetres: 1, baies: 0 }],
+      ['Salle de bain', 'sdb', [[400, 410], [650, 410], [650, 760], [400, 760]], { portes: 1, fenetres: 1, baies: 0 }],
+      ['WC', 'wc', [[650, 410], [800, 410], [800, 760], [650, 760]], { portes: 1, fenetres: 0, baies: 0 }],
+      ['Entrée', 'entree', [[800, 410], [1050, 410], [1050, 760], [800, 760]], { portes: 0, fenetres: 0, baies: 0 }]
+    ];
+    pieces.forEach(([nom, type, points, ouv]) => {
+      const l = nouveauLocal(et.id, points, nom);
+      changerType(l.id, type);
+      majLocal(l.id, { ouvertures: ouv });
+    });
+    definirPlanActif('Démo — maison 10 × 7 m', 1);
+    journaliser('Plan de démonstration généré');
+    sauver();
+    const T = totauxGlobaux();
+    return { locaux: e.locaux.length, surface: T.surface, etage: et.nom };
+  }
+
   return {
     TYPES, SOLS, MURS, POSTES, FAMILLES_LIB,
     etat, defaut, remplacer, sauver, journaliser,
@@ -2504,6 +2759,8 @@ App.planMetre = (function () {
     quantites, quantitesToutes, totauxGlobaux, postes, totauxPostes,
     puDe, majPU, validerPU, validerTout, reinitialiserPU,
     alertes, note, noteMarkdown, dqeCSV, envoyerAuChiffrage,
+    definirPlanActif, planActif, surfacesParFinition, indivisibles, complements,
+    prixEtLibelle, synchroniserProjet, TYPE_PIECE, chargerDemo,
     exporterJSON, importerJSON, reinitialiser
   };
 })();
@@ -2565,7 +2822,9 @@ App.agents = (function () {
     const txt = ((p.descriptif || '') + ' ' + (p.cctp || '')).toLowerCase();
     const R = p.hypothese || D.REGLES;
 
-    const pieces = (p.pieces || []).map(x => Object.assign({ _nom: false }, x));
+    /* une pièce déjà nommée par le métré sur plan garde son nom et son type :
+       les agents ne renomment pas un « Séjour » en « Cuisine » d'après sa surface */
+    const pieces = (p.pieces || []).map(x => Object.assign({ _nom: !!(x.nom && x.type) }, x));
     pieces.sort((x, y) => y.surface - x.surface);
 
     const nbHumide = /salle de bain|sdb|salle d'eau/.test(txt) ? 1 : 0;
@@ -5654,6 +5913,388 @@ App.main = (function () {
 })();
 </script>
 <script>
+/* ===== js/liaison.js ===== */
+/* ===== js/liaison.js ==========================================================
+   BatiChif — le chef d'orchestre des onglets
+
+   Un seul plan fait foi : celui chargé dans « Plan & métré ». Ce module le
+   déclare comme plan actif du projet, synchronise les pièces, puis lance le
+   **chiffrage par défaut** : les agents métier produisent leur lot, et les
+   indivisibles que le plan ne dessine pas (interrupteurs, prises, plinthes,
+   portes, évacuations…) sont ajoutés s'ils manquent.
+
+   Résultat : Métré, Chiffrage, Planning, Documents et Audit lisent la même
+   vérité, et un bandeau rappelle partout quel plan est pris en compte.
+   ============================================================================ */
+window.App = window.App || {};
+
+App.liaison = (function () {
+  'use strict';
+
+  const C = () => App.core;
+  const M = () => App.planMetre;
+
+  /* ---------------------------------------------------------------- état */
+  function etat() {
+    const p = C().getProjet();
+    if (!p) return { plan: null, pieces: 0, surface: 0, chiffrage: null };
+    const plan = M() && M().planActif ? (M().planActif() || p.planActif) : p.planActif;
+    const locaux = M() && M().locaux ? M().locaux().length : 0;
+    const T = C().totaux();
+    return {
+      plan: plan || null,
+      locaux: locaux,
+      pieces: (p.pieces || []).length,
+      surface: C().surfaceTotale ? C().surfaceTotale() : (p.pieces || []).reduce((s, x) => s + C().num(x.surface), 0),
+      echelle: M() && M().pxM ? M().pxM() : 0,
+      chiffrage: p.chiffrageDefaut || null,
+      ht: T.ht, ttc: T.ttc,
+      ouvrages: (p.ouvrages || []).length,
+      aJour: !!(p.chiffrageDefaut && plan)
+    };
+  }
+
+  /* ------------------------------------------------- chiffrage par défaut */
+  /* ajoute au projet les indivisibles absents du chiffrage existant */
+  function ajouterComplements(p, surface, perimetre) {
+    const manquants = (M() && M().complements)
+      ? M().complements(p.ouvrages || [], { surface: surface, perimetre: perimetre })
+      : [];
+    if (!manquants.length) return [];
+    const parLot = {};
+    manquants.forEach(l => { (parLot[l.lot] = parLot[l.lot] || []).push(l); });
+    Object.keys(parLot).forEach(code => {
+      const lot = C().lotParCode(code);
+      if (!lot) return;
+      p.ouvrages.push({
+        id: C().uid(), agentId: 'plan-metre', lotId: lot.id,
+        designation: 'Compléments indivisibles du plan — lot ' + code,
+        type: 'detail',
+        lignes: parLot[code].map(l => ({
+          id: l.id, ref: l.ref, designation: l.designation, unite: l.unite,
+          qte: l.qte, pu: l.pu, total: l.total
+        })),
+        detail: [], duree: 1
+      });
+    });
+    return manquants;
+  }
+
+  function surfacesPieces(p) {
+    const pieces = (p && p.pieces) || [];
+    return {
+      surface: pieces.reduce((s, x) => s + C().num(x.surface), 0),
+      perimetre: pieces.reduce((s, x) => s + C().num(x.perimetre), 0)
+    };
+  }
+
+
+  /* 1. le plan devient les pièces du projet
+     2. les agents métier chiffrent leur lot
+     3. les indivisibles manquants sont ajoutés
+     4. planning + totaux + archivage                                    */
+  function chiffrageParDefaut(opts) {
+    opts = opts || {};
+    const p = C().getProjet();
+    if (!p) return { ok: false, erreur: 'Aucun projet ouvert.' };
+    const messages = [];
+    let source = 'plan';
+
+    if (M() && M().locaux && M().locaux().length) {
+      if (!(M().pxM() > 0)) {
+        return {
+          ok: false,
+          erreur: "L'échelle du plan n'est pas définie : calibrez le plan (deux points + une cote) avant de chiffrer. Sans échelle, les surfaces valent zéro."
+        };
+      }
+      const s = M().synchroniserProjet();
+      messages.push(s.locaux + ' local(aux) du plan repris comme pièces (' + C().fmt(s.surface, 2) + ' m²)');
+    } else if (!(p.pieces || []).length) {
+      const d = demo({ silencieux: true });
+      if (!d.ok) {
+        return { ok: false, erreur: 'Aucun plan chargé et aucune pièce au projet : rien à chiffrer.' };
+      }
+      source = 'demo';
+      messages.push('Aucun plan chargé : plan de démonstration généré (10 × 7 m, 7 locaux)');
+    } else if (p.planActif && !opts.ignorerPlanVide) {
+      return {
+        ok: false,
+        erreur: 'Le plan « ' + p.planActif.nom + ' » est chargé mais aucune pièce n\'est dessinée : ' +
+          'dessinez au moins une pièce (outil Pièce) ou lancez la démo. Le chiffrage doit porter sur ce plan, pas sur un autre.'
+      };
+    } else {
+      source = 'pieces';
+      messages.push('Pas de plan actif : chiffrage sur les ' + (p.pieces || []).length + ' pièces déjà au projet');
+    }
+
+    /* les réglages d'entreprise (frais, bénéfice, TVA) avant de chiffrer */
+    try { if (App.profil && App.profil.appliquerAuProjet) App.profil.appliquerAuProjet(); } catch (e) { /* profil absent */ }
+
+    /* les agents métier — l'équipe spécialisée */
+    const gen = App.agents.toutGenerer();
+    p.pieces = gen.contexte.pieces.map(x => ({
+      id: x.id || C().uid(), nom: x.nom, type: x.type,
+      surface: C().round3(x.surface), perimetre: C().round3(x.perimetre || 0),
+      x: x.x || 0, y: x.y || 0, w: x.w || 0, h: x.h || 0,
+      localId: x.localId || null, etage: x.etage || ''
+    }));
+    C().viderOuvrages();
+    p.ouvrages = gen.ouvrages.slice();
+    messages.push(gen.ouvrages.length + ' ouvrage(s) produits par les agents sur ' +
+      C().fmt(gen.contexte.surfacePlancher, 2) + ' m²');
+
+    /* les indivisibles : ce qu'une pièce exige même quand le plan ne le dessine pas */
+    const manquants = ajouterComplements(p, gen.contexte.surfacePlancher,
+      gen.contexte.pieces.reduce((s2, x) => s2 + C().num(x.perimetre), 0));
+    if (manquants.length) {
+      messages.push(manquants.length + ' indivisible(s) ajouté(s) : ' +
+        manquants.map(l => l.ref + ' ' + C().fmt(l.qte, 2) + ' ' + l.unite).join(', '));
+    } else {
+      messages.push(source === 'plan'
+        ? 'Aucun indivisible manquant : les agents ont déjà tout couvert'
+        : 'Pas de plan dessiné : seuls les indivisibles calculables sur les pièces ont été vérifiés');
+    }
+
+    p.questions = gen.contexte.questions;
+
+    /* planning, totaux, sauvegarde */
+    try { if (App.planning && App.planning.generer) App.planning.generer(); else C().majPlanning(); }
+    catch (e) { try { C().majPlanning(); } catch (e2) { /* ignoré */ } }
+
+    const T = C().totaux();
+    const lignes = p.ouvrages.reduce((s, o) => s + o.lignes.length, 0);
+    p.chiffrageDefaut = {
+      date: new Date().toISOString(), source: source,
+      ouvrages: p.ouvrages.length, lignes: lignes,
+      surface: C().round3(gen.contexte.surfacePlancher),
+      ht: C().round3(T.ht), ttc: C().round3(T.ttc),
+      indivisibles: manquants.length, messages: messages
+    };
+    try { M() && M().journaliser && M().journaliser('Chiffrage par défaut (' + source + ') : ' + C().fmt(T.ht, 2) + ' € HT'); } catch (e) { /* ignoré */ }
+    C().sauver();
+    try { C().emit('tout'); } catch (e) { /* bus absent */ }
+
+    return {
+      ok: true, source: source, ouvrages: p.ouvrages.length, lignes: lignes,
+      surface: p.chiffrageDefaut.surface, ht: T.ht, ttc: T.ttc,
+      manquants: manquants, messages: messages
+    };
+  }
+
+  /* Complète un chiffrage existant (celui du pipeline du Dépôt) :
+     on n'écrase rien, on ajoute seulement les indivisibles oubliés. */
+  function completerChiffrage(source) {
+    const p = C().getProjet();
+    if (!p) return { ok: false, manquants: [] };
+    const S = surfacesPieces(p);
+    if (M() && M().locaux && M().locaux().length && M().pxM() > 0) {
+      try { M().synchroniserProjet(); } catch (e) { /* ignoré */ }
+    }
+    const manquants = ajouterComplements(p, S.surface, S.perimetre);
+    const T = C().totaux();
+    p.chiffrageDefaut = {
+      date: new Date().toISOString(), source: source || (p.planActif ? 'plan' : 'pieces'),
+      ouvrages: (p.ouvrages || []).length,
+      lignes: (p.ouvrages || []).reduce((s2, o) => s2 + o.lignes.length, 0),
+      surface: C().round3(S.surface), ht: C().round3(T.ht), ttc: C().round3(T.ttc),
+      indivisibles: manquants.length,
+      messages: manquants.length
+        ? [manquants.length + ' indivisible(s) ajouté(s) : ' + manquants.map(l => l.ref).join(', ')]
+        : ['Aucun indivisible manquant']
+    };
+    C().sauver();
+    try { C().emit('tout'); } catch (e) { /* bus absent */ }
+    return { ok: true, manquants: manquants, ht: T.ht };
+  }
+
+  /* ------------------------------------------------------------ la démo */
+  function demo(opts) {
+    opts = opts || {};
+    if (!M() || !M().chargerDemo) return { ok: false, erreur: 'Module de métré indisponible.' };
+    const r = M().chargerDemo();
+    if (!r || !r.locaux) return { ok: false, erreur: 'Démo impossible.' };
+    if (App.planMetreUi && App.planMetreUi.dessinerDemo) {
+      try { App.planMetreUi.dessinerDemo(); } catch (e) { /* tracé facultatif */ }
+    }
+    if (!opts.silencieux) {
+      try { if (App.planMetre && App.planMetre.definirPlanActif) App.planMetre.definirPlanActif('Démo — maison 10 × 7 m', 1); } catch (e) { /* ignoré */ }
+      try { if (App.ui && App.ui.majHeader) App.ui.majHeader(); } catch (e) { /* ignoré */ }
+    }
+    return { ok: true, locaux: r.locaux, surface: r.surface };
+  }
+
+  /* ------------------------------------------------------------ bandeau */
+  function bandeauHTML() {
+    const e = etat();
+    const nomPlan = e.plan ? e.plan.nom : null;
+    const ch = e.chiffrage;
+    const dateFr = (iso) => {
+      if (!iso) return '';
+      const d = new Date(iso);
+      return isNaN(d) ? '' : d.toLocaleDateString('fr-FR');
+    };
+    const etatTxt = nomPlan
+      ? '<b>Plan actif :</b> ' + ech(nomPlan) + (e.locaux ? ' · ' + e.locaux + ' local(aux)' : '') +
+        ' · ' + C().fmt(e.surface, 2) + ' m²' + (e.echelle ? ' · ' + C().fmt(e.echelle, 1) + ' px/m' : '')
+      : '<b>Aucun plan actif</b> — chargez un plan dans « Plan & métré » ou générez la démo';
+    const chTxt = ch
+      ? '<b>Chiffrage par défaut :</b> ' + C().fmt(ch.ht, 2) + ' € HT · ' + ch.ouvrages + ' ouvrages' +
+        (ch.indivisibles ? ' · ' + ch.indivisibles + ' indivisible(s) ajouté(s)' : '') +
+        ' <span class="lb-date">(' + ech(dateFr(ch.date)) + ')</span>'
+      : '<b>Chiffrage par défaut :</b> pas encore lancé';
+    return `
+      <div class="lb-bandeau" id="lb-bandeau">
+        <span class="lb-ic">🔗</span>
+        <div class="lb-txt">
+          <div class="lb-ligne">${etatTxt}</div>
+          <div class="lb-ligne lb-ligne-2">${chTxt}</div>
+          <div class="hint">Plan → pièces → agents → chiffrage → documents : tout est lié. Modifier le plan puis relancer recalcule l'ensemble.</div>
+        </div>
+        <span class="lb-pousse"></span>
+        <div class="lb-actions">
+          <button class="btn btn-grand btn-petit" data-lb="chiffrer">⚡ Chiffrage par défaut</button>
+          <button class="btn btn-petit" data-lb="plan">📐 Plan & métré</button>
+          ${nomPlan ? '' : '<button class="btn btn-petit" data-lb="demo">🧪 Démo</button>'}
+        </div>
+      </div>`;
+  }
+
+  function ech(s) {
+    return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  function ongletActif() {
+    const t = document.querySelector('.tab.actif');
+    return t ? t.id.replace(/^tab-/, '') : null;
+  }
+
+  function injecterBandeau() {
+    const nom = ongletActif();
+    if (!nom || nom === 'planmetre') return;              /* l'onglet plan a déjà ses commandes */
+    const zone = document.getElementById('tab-' + nom);
+    if (!zone) return;
+    const html = bandeauHTML();
+    const existant = zone.querySelector('#lb-bandeau');
+    /* on ne réécrit que si le contenu a changé : sinon l'observateur de DOM
+       se déclencherait en boucle sur sa propre écriture */
+    if (existant) {
+      if (existant.getAttribute('data-sig') === html) return;
+      existant.outerHTML = html;
+      const maj = zone.querySelector('#lb-bandeau');
+      if (maj) maj.setAttribute('data-sig', html);
+      return;
+    }
+    zone.insertAdjacentHTML('afterbegin', html);
+    const nouveau = zone.querySelector('#lb-bandeau');
+    if (nouveau) nouveau.setAttribute('data-sig', html);
+  }
+
+  function majBandeau() { try { injecterBandeau(); } catch (e) { /* DOM pas prêt */ } }
+
+  /* --------------------------------------------------------- interactions */
+  function surClic(evt) {
+    const b = evt.target.closest ? evt.target.closest('[data-lb]') : null;
+    if (!b) return;
+    const action = b.getAttribute('data-lb');
+    if (action === 'plan') {
+      const btn = document.querySelector('.tab-btn[data-tab="planmetre"]');
+      if (btn) btn.click();
+      return;
+    }
+    if (action === 'demo') {
+      const r = demo();
+      if (!r.ok) { toast(r.erreur, true); return; }
+      const c = chiffrageParDefaut();
+      if (!c.ok) { toast(c.erreur, true); return; }
+      toast('Démo chiffrée : ' + C().fmt(c.ht, 2) + ' € HT');
+      rafraichir();
+      recapChiffrage(c);
+      return;
+    }
+    if (action === 'chiffrer') {
+      const r = chiffrageParDefaut();
+      if (!r.ok) { toast(r.erreur, true); return; }
+      toast('Chiffrage par défaut : ' + C().fmt(r.ht, 2) + ' € HT · ' + r.ouvrages + ' ouvrages');
+      rafraichir();
+      recapChiffrage(r);
+    }
+  }
+
+  /* récapitulatif détaillé, quand l'interface du métré est chargée */
+  function recapChiffrage(r) {
+    try {
+      if (App.planMetreUi && App.planMetreUi.apercuChiffrage) App.planMetreUi.apercuChiffrage(r);
+    } catch (e) { console.warn('Récapitulatif indisponible', e); }
+  }
+
+  function rafraichir() {
+    try { if (App.ui && App.ui.majHeader) App.ui.majHeader(); } catch (e) { /* ignoré */ }
+    try { if (App.ui && App.ui.rafraichir) App.ui.rafraichir(); } catch (e) { /* ignoré */ }
+    majBandeau();
+  }
+
+  function toast(msg, erreur) {
+    try { App.ui.toast(msg, erreur); } catch (e) { console.log(msg); }
+  }
+
+  /* ------------------------------------------------------------- démarrage */
+  function init() {
+    if (App.ui && App.ui.activerTab) {
+      const base = App.ui.activerTab;
+      App.ui.activerTab = function () {
+        const r = base.apply(App.ui, arguments);
+        injecterBandeau();
+        return r;
+      };
+    }
+    if (App.onglets && App.onglets.activer) {
+      const baseO = App.onglets.activer;
+      App.onglets.activer = function () {
+        const r = baseO.apply(App.onglets, arguments);
+        injecterBandeau();
+        return r;
+      };
+    }
+    if (App.pipeline && App.pipeline.lancer) {
+      const baseP = App.pipeline.lancer;
+      App.pipeline.lancer = function (opts) {
+        /* le plan déposé devient le plan actif du projet */
+        try {
+          const nom = (opts && opts.fichierPlan && opts.fichierPlan.name) || 'Plan de démonstration';
+          if (M() && M().definirPlanActif) M().definirPlanActif(nom, 1);
+        } catch (e) { /* ignoré */ }
+        const res = baseP.apply(App.pipeline, arguments);
+        const fin = () => {
+          try { completerChiffrage('pipeline'); } catch (e) { /* ignoré */ }
+          try { if (App.ui && App.ui.majHeader) App.ui.majHeader(); } catch (e) { /* ignoré */ }
+          majBandeau();
+        };
+        if (res && typeof res.then === 'function') return res.then(r => { fin(); return r; });
+        fin();
+        return res;
+      };
+    }
+    if (App.core && App.core.on) App.core.on('tout', () => majBandeau());
+    document.addEventListener('click', surClic);
+    /* filet de sécurité : si un onglet se réaffiche, le bandeau revient */
+    const zone = document.getElementById('tabs');
+    if (zone && window.MutationObserver) {
+      let prevu = false;
+      new MutationObserver(() => {
+        if (prevu) return;
+        prevu = true;
+        setTimeout(() => { prevu = false; injecterBandeau(); }, 30);
+      }).observe(zone, { childList: true, subtree: true });
+    }
+    majBandeau();
+  }
+
+  document.addEventListener('DOMContentLoaded', init);
+
+  return { chiffrageParDefaut, completerChiffrage, demo, etat, majBandeau, injecterBandeau, bandeauHTML, init };
+})();
+</script>
+<script>
 /* ===== js/plan-metre-ui.js ===== */
 /* ===== js/plan-metre-ui.js ====================================================
    BatiChif — plan & métré : interface
@@ -5754,8 +6395,13 @@ App.planMetreUi = (function () {
                   e.pages = pages.filter(Boolean);
                   if (!e.etages.length) M().ajouterEtage('Rez-de-chaussée', 0);
                   ui.page = 0;
+                  M().definirPlanActif(fichier.name, pages.filter(Boolean));
                   M().sauver();
-                  rendrePage(1).then(() => { ui.chargement = false; rendre(); });
+                  rendrePage(1).then(() => {
+                    ui.chargement = false;
+                    rendre();
+                    toast('Plan actif : ' + fichier.name + ' — c\'est lui qui sera chiffré');
+                  });
                 }
               }).catch(() => { if (--reste === 0) { ui.chargement = false; rendre(); } });
             }
@@ -5779,10 +6425,12 @@ App.planMetreUi = (function () {
         e.pages = [{ n: 1, w: charge.largeur, h: charge.hauteur }];
         if (!e.etages.length) M().ajouterEtage('Rez-de-chaussée', 0);
         ui.page = 0;
+        M().definirPlanActif(fichier.name, e.pages);
         M().sauver();
         dessinerImage(charge.image, charge.largeur, charge.hauteur);
         ui.chargement = false;
         rendre();
+        toast('Plan actif : ' + fichier.name + ' — c\'est lui qui sera chiffré');
       }).catch(err => {
         ui.chargement = false;
         rendre();
@@ -5868,7 +6516,6 @@ App.planMetreUi = (function () {
           <aside class="pm-panneau pm-droite" id="pm-props"></aside>
         </div>
         <div class="pm-bas" id="pm-bas"></div>
-        <div class="pm-modale" id="pm-modale" hidden></div>
       </div>`;
 
     const champ = zone.querySelector('#pm-fichier');
@@ -5885,6 +6532,19 @@ App.planMetreUi = (function () {
     const scene = zone.querySelector('#pm-scene');
     scene.addEventListener('wheel', surMolette, { passive: false });
     window.addEventListener('keydown', surTouche);
+  }
+
+  /* une seule fenêtre modale pour tout l'onglet (et pour les autres onglets) */
+  function conteneurModale() {
+    let m = document.getElementById('pm-modale');
+    if (!m) {
+      m = document.createElement('div');
+      m.id = 'pm-modale';
+      m.className = 'pm-modale';
+      m.hidden = true;
+      document.body.appendChild(m);
+    }
+    return m;
   }
 
   function toast(msg, erreur) {
@@ -5927,6 +6587,8 @@ App.planMetreUi = (function () {
       <button class="btn btn-petit" id="pm-annuler" ${ui.historique.length ? '' : 'disabled'}>↶</button>
       <button class="btn btn-petit" id="pm-retablir" ${ui.futur.length ? '' : 'disabled'}>↷</button>
       <span class="pm-pousse"></span>
+      <button class="btn btn-petit" id="pm-demo">🧪 Démo</button>
+      <button class="btn btn-grand btn-petit" id="pm-defaut">⚡ Chiffrage par défaut</button>
       <button class="btn btn-petit" id="pm-params">⚙ Paramètres du plan (DCE)</button>
       <button class="btn btn-petit" id="pm-apercu">👁 Aperçu de la note</button>
       <button class="btn btn-grand btn-petit" id="pm-note">📄 Note → PDF</button>
@@ -5951,6 +6613,8 @@ App.planMetreUi = (function () {
     $('#pm-annuler').onclick = () => { if (annuler()) toast('Annulé'); };
     $('#pm-retablir').onclick = () => { if (retablir()) toast('Rétabli'); };
     $('#pm-params').onclick = () => ouvrirParams('affaire');
+    $('#pm-demo').onclick = () => lancerDemo();
+    $('#pm-defaut').onclick = () => lancerChiffrageDefaut();
     $('#pm-apercu').onclick = () => apercuNote();
     $('#pm-note').onclick = () => exporterPDF();
     const vide = document.getElementById('pm-vide');
@@ -6318,8 +6982,8 @@ App.planMetreUi = (function () {
 
         <div class="carte pm-tableau">
           <div class="pm-tableau-tete">
-            <b>Prix unitaires — validés par défaut</b>
-            <span class="hint">${TP.nonValides ? '<b class="pm-alerte">' + TP.nonValides + ' à valider</b>' : 'tous validés'}</span>
+            <b>P.U du métré sur plan</b>
+            <span class="hint">${TP.nonValides ? '<b class="pm-alerte">' + TP.nonValides + ' à valider</b>' : 'tous validés'} · chiffrage complet du projet : onglet Chiffrage</span>
           </div>
           <div class="pm-defile">
             <table class="table">
@@ -6348,10 +7012,11 @@ App.planMetreUi = (function () {
             <button class="btn btn-petit" id="pm-reset-pu">↺ P.U par défaut</button>
             <button class="btn btn-petit" id="pm-csv">📊 DQE (CSV)</button>
             <button class="btn btn-petit" id="pm-md">📝 Note (Markdown)</button>
-            <button class="btn btn-grand btn-petit" id="pm-envoyer">→ Envoyer au chiffrage</button>
+            <button class="btn btn-grand btn-petit" id="pm-envoyer">⚡ Intégrer au chiffrage (agents)</button>
           </div>
-          <div class="hint pm-note-bas">Les quantités et P.U validés ici alimentent l'onglet <b>Chiffrage</b> et le dossier
-          <b>Documents</b> (devis, DQE, PDF).</div>
+          <div class="hint pm-note-bas">Ce tableau chiffre <b>le plan seul</b>. Pour le chiffrage complet du projet
+          (agents métier + indivisibles), utilisez <b>⚡ Chiffrage par défaut</b> : il alimente les onglets
+          <b>Chiffrage</b> et <b>Documents</b>.</div>
         </div>
       </div>`;
 
@@ -6378,13 +7043,7 @@ App.planMetreUi = (function () {
       C().telecharger(nomFichier('note') + '.md', M().noteMarkdown(), 'text/markdown', true);
       toast('Note exportée en Markdown');
     };
-    z.querySelector('#pm-envoyer').onclick = () => {
-      const r = M().envoyerAuChiffrage();
-      try { if (App.ui && App.ui.renderDevis) App.ui.renderDevis(); } catch (e) { /* onglet non actif */ }
-      try { if (App.ui && App.ui.majHeader) App.ui.majHeader(); } catch (e) { /* ignoré */ }
-      toast(r.ouvrages ? (r.ouvrages + ' ouvrage(s) envoyés au chiffrage (' + r.lignes + ' lignes)') : 'Aucun poste à envoyer');
-      majTableaux();
-    };
+    z.querySelector('#pm-envoyer').onclick = () => lancerChiffrageDefaut();
   }
 
   /* ---------------- overlay SVG ---------------- */
@@ -6657,8 +7316,7 @@ App.planMetreUi = (function () {
   /* ---------------- fenêtre : paramètres du plan & DCE ---------------- */
   function ouvrirParams(section) {
     ui.sectionParams = section || 'affaire';
-    const modale = document.getElementById('pm-modale');
-    if (!modale) return;
+    const modale = conteneurModale();
     modale.hidden = false;
     rendreParams();
   }
@@ -6668,8 +7326,7 @@ App.planMetreUi = (function () {
   }
 
   function rendreParams() {
-    const modale = document.getElementById('pm-modale');
-    if (!modale) return;
+    const modale = conteneurModale();
     const e = M().etat();
     const d = e.dce, h = e.hyp, ec = e.echelle;
     const calibPret = ui.calib.length === 2;
@@ -6736,6 +7393,7 @@ App.planMetreUi = (function () {
               <label>HSP par défaut (m)<input data-hyp="hsp" type="number" step="0.01" min="0" value="${num(h.hsp, 2.5)}"></label>
               <label>Hauteur de plinthe (m)<input data-hyp="hPlinthe" type="number" step="0.01" min="0" value="${num(h.hPlinthe, 0.1)}"></label>
               <label>Seuil de déduction (m²)<input data-hyp="seuilBaie" type="number" step="0.1" min="0" value="${num(h.seuilBaie, 1)}"></label>
+              <label>Hauteur de faïence (m)<input data-hyp="hFaience" type="number" step="0.05" min="0" value="${num(h.hFaience, 2)}"></label>
             </div>
             <div class="pm-g3">
               <label>Porte L × H (m)<span class="pm-couple">
@@ -6826,8 +7484,7 @@ App.planMetreUi = (function () {
 
   /* ---------------- note : aperçu et export ---------------- */
   function apercuNote() {
-    const modale = document.getElementById('pm-modale');
-    if (!modale) return;
+    const modale = conteneurModale();
     modale.hidden = false;
     modale.innerHTML = `
       <div class="pm-modale-fond" data-fermer></div>
@@ -6864,6 +7521,136 @@ App.planMetreUi = (function () {
     }
   }
 
+
+  /* ---------------- démonstration et chiffrage par défaut ---------------- */
+  /* Tracé du plan de démonstration : mêmes coordonnées que les locaux
+     créés par App.planMetre.chargerDemo() (100 px/m, maison 10 × 7 m). */
+  function dessinerDemo() {
+    const cv = document.getElementById('pm-canvas');
+    if (!cv) return false;
+    ui.doc = null;
+    ui.nomFichier = 'Démo BatiChif (plan généré)';
+    ui.plan = { w: 1100, h: 800 };
+    ui.page = 0;
+    cv.width = 1100; cv.height = 800;
+    const ctx = cv.getContext('2d');
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, 1100, 800);
+    ctx.fillStyle = '#334155';
+    ctx.font = '600 17px -apple-system, "Segoe UI", Roboto, sans-serif';
+    ctx.fillText('Démo BatiChif — niveau 0 · 10,00 × 7,00 m · échelle 1/100', 50, 38);
+    /* murs extérieurs */
+    ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 14;
+    ctx.strokeRect(50, 60, 1000, 700);
+    /* cloisons */
+    ctx.strokeStyle = '#64748b'; ctx.lineWidth = 8;
+    [[500, 60, 500, 410], [800, 60, 800, 410], [50, 410, 1050, 410],
+     [400, 410, 400, 760], [650, 410, 650, 760], [800, 410, 800, 760]]
+      .forEach(([x1, y1, x2, y2]) => {
+        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+      });
+    /* échelle graphique : 1 m */
+    ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(50, 785); ctx.lineTo(150, 785); ctx.stroke();
+    [50, 150].forEach(x => { ctx.beginPath(); ctx.moveTo(x, 778); ctx.lineTo(x, 792); ctx.stroke(); });
+    ctx.fillStyle = '#475569'; ctx.font = '12px -apple-system, "Segoe UI", Roboto, sans-serif';
+    ctx.fillText('1 m', 60, 776);
+    appliquerTaille();
+    majOverlay();
+    majBarre();
+    return true;
+  }
+
+  function lancerDemo() {
+    const L = App.liaison;
+    if (!L || !L.demo) { toast('Démo indisponible', true); return; }
+    const r = L.demo();
+    if (!r || !r.ok) { toast((r && r.erreur) || 'Démo impossible', true); return; }
+    rendre();            /* construit l'onglet et le canvas si besoin */
+    dessinerDemo();      /* trace le plan de démonstration */
+    ui.sel = null;
+    rendre();
+    toast('Plan de démonstration : ' + r.locaux + ' locaux · ' + r2(r.surface) + ' m²');
+    const c = L.chiffrageParDefaut();
+    if (!c || !c.ok) { toast((c && c.erreur) || 'Chiffrage impossible', true); return; }
+    rendre();
+    apercuChiffrage(c);
+  }
+
+  function lancerChiffrageDefaut() {
+    const L = App.liaison;
+    if (!L || !L.chiffrageParDefaut) { toast('Module de liaison indisponible', true); return; }
+    const r = L.chiffrageParDefaut();
+    if (!r.ok) { toast(r.erreur, true); return; }
+    try { if (App.ui && App.ui.majHeader) App.ui.majHeader(); } catch (e) { /* ignoré */ }
+    rendre();
+    apercuChiffrage(r);
+  }
+
+  /* Récapitulatif : ce qui a été fait, les indivisibles ajoutés, les lots */
+  function apercuChiffrage(r) {
+    const modale = conteneurModale();
+    const devis = C().devisParLot().filter(n => n.total > 0.005);
+    const T = C().totaux();
+    modale.hidden = false;
+    modale.innerHTML = `
+      <div class="pm-modale-fond" data-fermer></div>
+      <div class="pm-modale-boite pm-modale-chiffrage" role="dialog" aria-label="Chiffrage par défaut">
+        <div class="pm-modale-tete">
+          <b>⚡ Chiffrage par défaut</b>
+          <span class="hint">plan → pièces → agents → indivisibles → chiffrage</span>
+          <span class="pm-pousse"></span>
+          <button class="btn btn-petit" data-fermer>✕</button>
+        </div>
+        <div class="pm-modale-corps">
+          <div class="pm-recap">
+            <div><span>Surface chiffrée</span><b>${r2(r.surface)} m²</b></div>
+            <div><span>Ouvrages</span><b>${r.ouvrages}</b></div>
+            <div><span>Lignes</span><b>${r.lignes}</b></div>
+            <div><span>Indivisibles ajoutés</span><b>${(r.manquants || []).length}</b></div>
+            <div class="pm-ttc"><span>Total HT</span><b>${r2(r.ht)} €</b></div>
+          </div>
+
+          <section>
+            <h4>Ce qui vient d'être fait</h4>
+            <ul class="pm-journal">${(r.messages || []).map(m => '<li>' + ech(m) + '</li>').join('')}</ul>
+          </section>
+
+          ${(r.manquants || []).length ? `<section>
+            <h4>Indivisibles ajoutés au chiffrage</h4>
+            <p class="hint">Ce qu'une pièce exige même quand le plan ne le dessine pas (interrupteur, prise,
+            plinthes, porte, évacuation…) et que les agents n'avaient pas déjà chiffré.</p>
+            <table class="table"><thead><tr><th>Réf.</th><th>Désignation</th><th>U</th><th>Qté</th><th>P.U</th><th>Total</th><th>Origine du prix</th></tr></thead>
+            <tbody>${r.manquants.map(l => `<tr><td><b>${ech(l.ref)}</b></td><td>${ech(l.designation)}</td>
+              <td>${ech(l.unite)}</td><td>${r2(l.qte)}</td><td>${r2(l.pu)} €</td><td>${r2(l.total)} €</td>
+              <td class="hint">${ech(l.source)}</td></tr>`).join('')}</tbody></table>
+          </section>` : ''}
+
+          <section>
+            <h4>Répartition par lot</h4>
+            <table class="table"><thead><tr><th>Lot</th><th>Intitulé</th><th>Ouvrages</th><th>Total HT</th><th>Part</th></tr></thead>
+            <tbody>${devis.map(n => `<tr><td><b>${ech(n.lot.code)}</b></td><td>${ech(n.lot.nom)}</td>
+              <td>${n.ouvrages.length + n.sous.reduce((s, x) => s + x.ouvrages.length, 0)}</td>
+              <td>${r2(n.total)} €</td><td>${T.ht > 0 ? r0(n.total / T.ht * 100) + ' %' : '—'}</td></tr>`).join('')
+              || '<tr><td colspan="5" class="hint">Aucun ouvrage.</td></tr>'}</tbody>
+            <tfoot><tr><th colspan="3">Total</th><th>${r2(T.ht)} €</th><th>100 %</th></tr></tfoot></table>
+          </section>
+        </div>
+        <div class="pm-modale-pied">
+          <span class="hint">Métré, Chiffrage, Planning, Documents et Audit lisent désormais ce chiffrage.</span>
+          <div class="pm-actions" style="padding:0">
+            <button class="btn btn-petit" id="pm-aller-metre">📏 Métré</button>
+            <button class="btn btn-petit" id="pm-aller-devis">💶 Chiffrage</button>
+            <button class="btn btn-grand btn-petit" id="pm-aller-docs">📄 Documents</button>
+          </div>
+        </div>
+      </div>`;
+    modale.querySelectorAll('[data-fermer]').forEach(b => { b.onclick = fermerParams; });
+    const aller = (nom) => { fermerParams(); try { App.ui.activerTab(nom); } catch (e) { /* ignoré */ } };
+    modale.querySelector('#pm-aller-metre').onclick = () => aller('metre');
+    modale.querySelector('#pm-aller-devis').onclick = () => aller('devis');
+    modale.querySelector('#pm-aller-docs').onclick = () => aller('docs');
+  }
+
   /* ---------------- rendu principal ---------------- */
   function rendre() {
     const zone = document.getElementById('tab-planmetre');
@@ -6884,6 +7671,7 @@ App.planMetreUi = (function () {
   return {
     rendre, ouvrirParams, fermerParams, exporterPDF, apercuNote,
     chargerFichier, rendrePage, annuler, retablir,
+    dessinerDemo, lancerDemo, lancerChiffrageDefaut, apercuChiffrage,
     get etatUi() { return ui; }
   };
 })();

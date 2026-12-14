@@ -9,7 +9,7 @@ aide:
 	@echo "make test      lance les 24 tests du moteur"
 	@echo "make audit     audite examples/projet-demo.json"
 	@echo "make verifier  build + skills + validate + tests (ce que fait la CI)"
-	@echo "make verifier-ui  parcours navigateur : plan & métré, PDF, calibrage"
+	@echo "make verifier-ui  parcours navigateur : plan & métré, PDF, liaison et chiffrage par défaut"
 	@echo "make all       tout régénérer"
 
 all: build skills
@@ -35,6 +35,7 @@ verifier: build skills
 verifier-ui: build
 	$(PYTHON) tests/test_plan_metre_ui.py
 	$(PYTHON) tests/test_plan_metre_pdf.py
+	$(PYTHON) tests/test_liaison.py
 
 clean:
 	find . -name '__pycache__' -type d -prune -exec rm -rf {} +

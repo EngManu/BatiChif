@@ -95,7 +95,42 @@ Règles appliquées, visibles dans la note :
 - plinthes = périmètre − largeur des portes et des baies ;
 - chauffage ≈ surface × W/m² du type.
 
-### 2.5 Quantités et prix unitaires
+### 2.5 Le plan fait foi : le chiffrage par défaut
+
+Le plan chargé ici (ou déposé dans **Dépôt**) devient le **plan actif** du
+projet. Un bandeau le rappelle en haut de chaque onglet :
+
+```
+Plan actif : plan-demo.pdf · 7 locaux · 70,00 m² · 100 px/m
+Chiffrage par défaut : 159 268,10 € HT · 17 ouvrages · 5 indivisibles ajoutés
+```
+
+Le bouton **⚡ Chiffrage par défaut** — dans la barre du haut, en bas du tableau
+des P.U, et sur le bandeau de chaque onglet — enchaîne :
+
+| Étape | Ce qui se passe |
+| --- | --- |
+| 1. Plan → pièces | chaque local devient une pièce du projet (nom, usage, surface, périmètre). Les noms que vous avez saisis sont conservés. |
+| 2. Agents métier | les 10 agents produisent leur lot : terrassement, fondations, gros œuvre, couverture, lots techniques, finitions, VRD… |
+| 3. Indivisibles | ce qu'une pièce exige même quand le plan ne le dessine pas : prises, interrupteurs, plinthes, portes, évacuations, faïence, VMC, chauffage. Un poste déjà chiffré n'est pas doublé. |
+| 4. Planning et totaux | planning régénéré, totaux HT/TVA/TTC à jour, récapitulatif affiché |
+
+Le récapitulatif indique ce qui a été fait, la liste des indivisibles ajoutés
+avec leur origine de prix (BPU du projet ou recueil du métré), et la répartition
+par lot. On peut ensuite aller directement au **Métré**, au **Chiffrage** ou aux
+**Documents**.
+
+Deux refus assumés :
+
+- **sans échelle, pas de chiffrage** : calibrez d'abord le plan ;
+- **plan chargé mais aucune pièce dessinée** : le chiffrage est refusé, pour ne
+  jamais chiffrer un autre plan que celui affiché.
+
+Le bouton **🧪 Démo** (barre de l'onglet ou bandeau) génère un plan de maison
+10 × 7 m avec 7 locaux équipés, son métré, puis le chiffrage par défaut : toute
+la chaîne en un clic, sans charger de fichier.
+
+### 2.6 Quantités et prix unitaires
 
 En bas de l'écran, deux tableaux :
 
@@ -114,7 +149,7 @@ Puis :
   avec l'en-tête d'affaire du DCE ;
 - **Exporter / Importer le métré (JSON)** : pour archiver ou échanger un métré.
 
-### 2.6 Ce que l'onglet refuse de faire
+### 2.7 Ce que l'onglet refuse de faire
 
 - Il ne devine pas l'échelle : sans calibrage, pas de surfaces.
 - Il ne fusionne pas deux annotations qui se chevauchent : à vous de corriger.
@@ -123,11 +158,14 @@ Puis :
 
 ## 3. Métré — vérifier avant de chiffrer
 
-Le métré affiche les quantités par pièce et par lot. Toute quantité doit
+Le métré affiche les pièces du plan actif puis les quantités par pièce et par lot. Toute quantité doit
 pouvoir répondre à trois questions : **d'où vient-elle**, **quelle formule**,
 **quel plan**. Les quantités sans formule sont signalées par l'audit.
 
 ## 4. Chiffrage — construire le prix
+
+Le chiffrage par défaut (chapitre 2.5) y dépose un ouvrage par lot, plus un
+ouvrage « Compléments indivisibles du plan » par lot concerné.
 
 Par lot (00 à 10), chaque ouvrage porte ses lignes (désignation, unité,
 quantité, prix unitaire, total). Le pied de page donne HT, TVA et TTC.

@@ -528,3 +528,42 @@ tr:has(.doc-input:focus) td { background: #f0f9ff; }
   .pm-corps { grid-template-columns: 210px minmax(0, 1fr) 260px; }
   .pm-bas-grille { grid-template-columns: 1fr; }
 }
+
+/* ============================================================
+   Liaison des onglets (js/liaison.js) — bandeau plan actif
+   ============================================================ */
+.lb-bandeau {
+  display: flex; align-items: flex-start; gap: 12px;
+  background: linear-gradient(180deg, #ecfeff, #f8fafc);
+  border: 1px solid #a5f3fc; border-left: 4px solid var(--accent);
+  border-radius: 12px; padding: 10px 14px; margin-bottom: 14px;
+  box-shadow: var(--ombre);
+}
+.lb-ic { font-size: 20px; line-height: 1.2; }
+.lb-txt { flex: 1; min-width: 0; font-size: 13px; color: var(--encre-douce); }
+.lb-ligne { font-size: 13px; }
+.lb-ligne b { color: var(--encre); }
+.lb-ligne-2 { margin-top: 2px; }
+.lb-date { color: var(--encre-faible); }
+.lb-pousse { flex: 0 0 0; }
+.lb-actions { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+@media (max-width: 1100px) {
+  .lb-bandeau { flex-wrap: wrap; }
+  .lb-actions { width: 100%; justify-content: flex-start; }
+}
+
+/* récapitulatif du chiffrage par défaut */
+.pm-modale-chiffrage { width: min(980px, 94vw); }
+.pm-recap {
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px;
+}
+.pm-recap div {
+  background: #f8fafc; border-radius: 10px; padding: 8px 10px;
+  display: flex; flex-direction: column;
+}
+.pm-recap span { font-size: 10.5px; text-transform: uppercase; letter-spacing: .04em; color: var(--encre-faible); }
+.pm-recap b { font-size: 15px; }
+.pm-recap .pm-ttc { background: #ecfeff; }
+.pm-recap .pm-ttc b { color: var(--accent-fonce); }
+.pm-journal { margin: 0; padding-left: 18px; font-size: 12.5px; color: var(--encre-douce); }
+.pm-journal li { margin: 3px 0; }

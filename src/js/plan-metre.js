@@ -112,7 +112,7 @@ App.planMetre = (function () {
       hyp: {
         hsp: 2.50, hPlinthe: 0.10, hauteurPorte: 2.04, largeurPorte: 0.90,
         largeurFenetre: 1.20, hauteurFenetre: 1.25, largeurBaie: 2.40, hauteurBaie: 2.15,
-        seuilBaie: 1.00, pertes: 0.05, marge: 0.02, tva: 20, decimals: 2
+        seuilBaie: 1.00, hFaience: 2.00, pertes: 0.05, marge: 0.02, tva: 20, decimals: 2
       },
       pages: [],
       pageCourante: 0,
@@ -479,12 +479,15 @@ App.planMetre = (function () {
     const qs = quantitesToutes();
     const somme = (filtre) => qs.reduce((s, x) => s + (filtre(x.local, x.q) ? x.q.surface : 0), 0);
 
-    add('CAR01', somme((l) => l.sol === 'carrelage') * pertes, 'sols carrelés + ' + Math.round(num(h.pertes, 0.05) * 100) + ' % de pertes');
-    add('REV01', somme((l) => l.sol === 'souple') * pertes, 'sols souples + pertes');
-    add('SOL03', somme((l) => l.sol === 'parquet') * pertes, 'parquets + pertes');
-    add('PEI01', qs.reduce((s, x) => s + (x.local.mur === 'peinture' ? x.q.murs : 0), 0), 'murs nets déduction faite des baies');
-    add('CAR02', qs.reduce((s, x) => s + (x.local.mur === 'faience' ? x.q.murs : 0), 0), 'faïence sur murs nets');
-    add('END02', qs.reduce((s, x) => s + (x.local.mur === 'enduit' ? x.q.murs : 0), 0), 'enduit sur murs nets');
+    /* quantités de finition : mêmes règles que les indivisibles (faïence limitée
+       à sa hauteur, pertes comprises) pour que le tableau et le chiffrage concordent */
+    const F = surfacesParFinition();
+    add('CAR01', F.carrelage, 'sols carrelés + ' + Math.round(num(h.pertes, 0.05) * 100) + ' % de pertes');
+    add('REV01', F.souple, 'sols souples + pertes');
+    add('SOL03', F.parquet, 'parquets + pertes');
+    add('PEI01', F.peinture, 'murs nets déduction faite des baies');
+    add('CAR02', F.faience, 'faïence jusqu\'à ' + C().fmt(num(h.hFaience, 2), 2) + ' m de haut');
+    add('END02', F.enduit, 'enduit sur murs nets');
     add('PEI02', qs.reduce((s, x) => s + x.q.plafond, 0), 'plafonds');
     add('PLI01', qs.reduce((s, x) => s + (x.local.plinthe ? x.q.plinthes : 0), 0), 'linéaire de plinthes, portes déduites');
 
@@ -799,6 +802,219 @@ App.planMetre = (function () {
     return true;
   }
 
+  /* ================================================================
+     PONT AVEC LE PROJET — le plan chargé devient le plan du projet
+     ================================================================ */
+
+  /* correspondance usage de local → type de pièce attendu par les agents */
+  const TYPE_PIECE = {
+    sejour: 'seche', chambre: 'seche', bureau: 'seche', autre: 'seche',
+    cuisine: 'humide', sdb: 'humide', wc: 'humide', buanderie: 'humide',
+    circulation: 'circulation', entree: 'circulation',
+    garage: 'technique', technique: 'technique', terrasse: 'terrasse'
+  };
+
+  function definirPlanActif(nom, pages) {
+    const p = C().getProjet();
+    if (!p) return null;
+    p.planActif = {
+      nom: nom || 'plan',
+      pages: (pages || []).length,
+      date: new Date().toISOString(),
+      source: 'plan-metre',
+      pxM: r3(pxM())
+    };
+    sauver();
+    return p.planActif;
+  }
+  function planActif() {
+    const p = C().getProjet();
+    return (p && p.planActif) || null;
+  }
+
+  /* surfaces par famille de revêtement, avec les pertes */
+  function surfacesParFinition() {
+    const h = etat().hyp;
+    const pertes = 1 + num(h.pertes, 0.05);
+    const hFaience = num(h.hFaience, 2);      /* hauteur de faïence, pas toute la hauteur */
+    const s = { carrelage: 0, souple: 0, parquet: 0, beton: 0, faience: 0, peinture: 0, enduit: 0, aucun: 0, plinthes: 0 };
+    quantitesToutes().forEach(x => {
+      const l = x.local, q = x.q;
+      s[l.sol] = num(s[l.sol]) + q.surface * (l.sol === 'beton' ? 1 : pertes);
+      if (l.mur === 'faience') {
+        /* faïence : périmètre × hauteur de faïence, moins les baies déduites au prorata */
+        const brut = q.perimetre * Math.min(num(q.hsp, 2.5), hFaience);
+        s.faience += Math.max(0, brut - num(q.deduit));
+      } else {
+        s[l.mur] = num(s[l.mur]) + q.murs;
+      }
+      if (l.plinthe) s.plinthes += q.plinthes;
+    });
+    Object.keys(s).forEach(k => { s[k] = r3(s[k]); });
+    return s;
+  }
+
+  /* ce qu'une pièce exige même quand le plan ne le dessine pas :
+     interrupteur, prise, point d'eau, porte, plinthes, revêtement… */
+  function indivisibles(alt) {
+    const a = alt || {};
+    const T = totauxGlobaux();
+    const e = etat();
+    const F = surfacesParFinition();
+    const h = e.hyp;
+    const cloisons = e.lineaires.filter(x => x.type === 'cloison')
+      .reduce((s, x) => s + enMetres(dist(x.a, x.b)) * num(x.hauteur, h.hsp), 0);
+    const points = e.points.reduce((s, x) => s + num(x.quantite, 1), 0);
+    /* sans plan dessiné : on ne retient que les indivisibles calculables
+       à partir des pièces du projet (plinthes, chauffage) */
+    if (!locaux().length) {
+      const surf = num(a.surface, 0);
+      const perim = num(a.perimetre, 0);
+      const L0 = [
+        { ref: 'PLI01', lot: '07', libelle: 'Plinthes', unite: 'ml', qte: perim },
+        { ref: 'CHA01', lot: '06', libelle: 'Chauffage (puissance estimée)', unite: 'kW', qte: r3(surf * 50 / 1000) }
+      ];
+      return L0.filter(x => num(x.qte) > 0.0005);
+    }
+    const L = [
+      { ref: 'ELC03', lot: '06', libelle: 'Prises électriques', unite: 'u', qte: T.prises },
+      { ref: 'ELC04', lot: '06', libelle: 'Interrupteurs (1 par local)', unite: 'u', qte: T.nbLocaux },
+      { ref: 'MEN02', lot: '05', libelle: 'Portes intérieures', unite: 'u', qte: T.portes },
+      { ref: 'MEN01', lot: '05', libelle: 'Fenêtres et baies', unite: 'u', qte: T.fenetres + T.baies },
+      { ref: 'PLB02', lot: '06', libelle: "Points d'eau", unite: 'u', qte: T.eau },
+      { ref: 'PLB03', lot: '06', libelle: 'Évacuations', unite: 'ml', qte: T.evacML },
+      { ref: 'CVC02', lot: '06', libelle: 'VMC (installation)', unite: 'u', qte: T.vmc > 0 ? 1 : 0 },
+      { ref: 'CAR01', lot: '07', libelle: 'Carrelage sol (fourniture + pose)', unite: 'm²', qte: F.carrelage },
+      { ref: 'CAR02', lot: '07', libelle: 'Faïence murale', unite: 'm²', qte: F.faience },
+      { ref: 'REV01', lot: '07', libelle: 'Revêtement de sol souple', unite: 'm²', qte: F.souple },
+      { ref: 'SOL03', lot: '07', libelle: 'Parquet', unite: 'm²', qte: F.parquet },
+      { ref: 'PEI01', lot: '07', libelle: 'Peinture murs', unite: 'm²', qte: F.peinture },
+      { ref: 'PEI02', lot: '07', libelle: 'Peinture plafonds', unite: 'm²', qte: T.plafond },
+      { ref: 'END02', lot: '07', libelle: 'Enduit mural', unite: 'm²', qte: F.enduit },
+      { ref: 'PLI01', lot: '07', libelle: 'Plinthes', unite: 'ml', qte: F.plinthes },
+      { ref: 'CLO01', lot: '03', libelle: 'Cloisons (linéaires × hauteur)', unite: 'm²', qte: r3(cloisons) },
+      { ref: 'CHA01', lot: '06', libelle: 'Chauffage (puissance estimée)', unite: 'kW', qte: T.chauffageKW },
+      { ref: 'PTS01', lot: '02', libelle: 'Points singuliers relevés', unite: 'u', qte: points }
+    ];
+    return L.filter(x => num(x.qte) > 0.0005);
+  }
+
+  /* prix et libellé d'une référence : BPU du projet, puis recueil du métré */
+  function prixEtLibelle(ref) {
+    const p = C() && C().getProjet();
+    const poste = p && (p.postes || []).find(x => x.ref === ref);
+    const recueil = POSTES.find(x => x.ref === ref);
+    const pu = num(poste ? poste.pu : 0, 0) || num(recueil ? recueil.pu : 0, 0);
+    return {
+      designation: (poste && poste.designation) || (recueil && recueil.designation) || ref,
+      unite: (poste && poste.unite) || (recueil && recueil.unite) || '',
+      pu: pu,
+      source: poste ? 'BPU du projet' : (recueil ? 'recueil du métré' : 'à chiffrer')
+    };
+  }
+
+  /* compléments : les indivisibles absents du chiffrage produit par les agents */
+  function complements(ouvragesExistants, alt) {
+    const presents = {};
+    (ouvragesExistants || []).forEach(o => (o.lignes || []).forEach(l => {
+      if (num(l.qte) > 0.0005) presents[l.ref] = true;
+    }));
+    const manquants = indivisibles(alt).filter(x => !presents[x.ref]).map(x => {
+      const d = prixEtLibelle(x.ref);
+      return {
+        id: C().uid(), ref: x.ref, designation: x.libelle + ' — ' + d.designation,
+        unite: x.unite || d.unite, qte: x.qte, pu: d.pu, lot: x.lot,
+        total: r3(x.qte * d.pu), source: d.source
+      };
+    });
+    return manquants;
+  }
+
+  /* le plan alimente le projet : pièces, analyse, image de référence */
+  function synchroniserProjet() {
+    const p = C().getProjet();
+    if (!p) return { pieces: 0, surface: 0 };
+    const ls = locaux();
+    const etagesParId = {};
+    etages().forEach(et => { etagesParId[et.id] = et.nom; });
+    p.pieces = ls.map(l => {
+      const q = quantites(l);
+      const libelle = (TYPES[l.type] || {}).libelle || l.type;
+      const generique = /^local\s*\d+$/i.test(l.nom || '');
+      return {
+        id: l.id,
+        nom: generique ? libelle + (etages().length > 1 ? ' — ' + (etagesParId[l.etageId] || '') : '') : l.nom,
+        type: TYPE_PIECE[l.type] || 'seche',
+        surface: r3(q.surface),
+        perimetre: r3(q.perimetre),
+        etage: etagesParId[l.etageId] || '',
+        localId: l.id,
+        hsp: q.hsp
+      };
+    });
+    const T = totauxGlobaux();
+    const e = etat();
+    const k = pxM();
+    const pages = e.pages || [];
+    const largeur = pages.length ? Math.max.apply(null, pages.map(x => x.w)) : 0;
+    const hauteur = pages.length ? Math.max.apply(null, pages.map(x => x.h)) : 0;
+    const ouvre = [];
+    ['portes', 'fenetres', 'baies'].forEach(k2 => {
+      const n = Math.round(num((T[k2])));
+      const larg = k2 === 'portes' ? e.hyp.largeurPorte : k2 === 'fenetres' ? e.hyp.largeurFenetre : e.hyp.largeurBaie;
+      for (let i = 0; i < n; i++) ouvre.push({ type: k2, largeur: num(larg) });
+    });
+    const ancienne = p.analyse || {};
+    p.analyse = Object.assign({}, ancienne, {
+      source: 'plan-metre',
+      pxM: k,
+      confiance: k > 0 ? 'bonne' : 'faible',
+      surfaceEmprise: r3(largeur && hauteur && k > 0 ? (largeur / k) * (hauteur / k) : T.surface),
+      mlMurs: T.perimetre,
+      nbMurs: e.lineaires.filter(x => x.type === 'cloison').length + 4,
+      ouvertures: ouvre,
+      piecesBrutes: (ancienne.piecesBrutes || []),
+      emprise: largeur && hauteur ? { w: largeur, h: hauteur } : (ancienne.emprise || { w: 0, h: 0 })
+    });
+    if (!p.images || !p.images.length) {
+      p.images = [{ nom: (planActif() || {}).nom || 'plan chargé', largeur: largeur, hauteur: hauteur, dataUrl: null }];
+    }
+    journaliser('Synchronisation du projet : ' + p.pieces.length + ' pièces, ' + C().fmt(T.surface, 2) + ' m²');
+    sauver();
+    return { pieces: p.pieces.length, surface: T.surface, ouvertures: ouvre.length, locaux: ls.length };
+  }
+
+  /* ---------------- démonstration : un plan et un métré prêts à l'emploi */
+  function chargerDemo() {
+    const e = etat();
+    e.echelle = { pxM: 100, cote: 10, p1: null, p2: null, methode: 'directe' };
+    e.pages = [{ n: 1, w: 1100, h: 800 }];
+    e.pageCourante = 0;
+    e.etages = []; e.locaux = []; e.lineaires = []; e.points = []; e.pu = {};
+    if (!e.dce.affaire) e.dce.affaire = 'Démo — maison 10 × 7 m';
+    if (!e.dce.reference) e.dce.reference = 'DEMO-2026';
+    const et = ajouterEtage('Rez-de-chaussée', 0);
+    const pieces = [
+      ['Séjour', 'sejour', [[50, 60], [500, 60], [500, 410], [50, 410]], { portes: 1, fenetres: 2, baies: 1 }],
+      ['Cuisine', 'cuisine', [[500, 60], [800, 60], [800, 410], [500, 410]], { portes: 1, fenetres: 1, baies: 0 }],
+      ['Chambre 1', 'chambre', [[800, 60], [1050, 60], [1050, 410], [800, 410]], { portes: 1, fenetres: 1, baies: 0 }],
+      ['Chambre 2', 'chambre', [[50, 410], [400, 410], [400, 760], [50, 760]], { portes: 1, fenetres: 1, baies: 0 }],
+      ['Salle de bain', 'sdb', [[400, 410], [650, 410], [650, 760], [400, 760]], { portes: 1, fenetres: 1, baies: 0 }],
+      ['WC', 'wc', [[650, 410], [800, 410], [800, 760], [650, 760]], { portes: 1, fenetres: 0, baies: 0 }],
+      ['Entrée', 'entree', [[800, 410], [1050, 410], [1050, 760], [800, 760]], { portes: 0, fenetres: 0, baies: 0 }]
+    ];
+    pieces.forEach(([nom, type, points, ouv]) => {
+      const l = nouveauLocal(et.id, points, nom);
+      changerType(l.id, type);
+      majLocal(l.id, { ouvertures: ouv });
+    });
+    definirPlanActif('Démo — maison 10 × 7 m', 1);
+    journaliser('Plan de démonstration généré');
+    sauver();
+    const T = totauxGlobaux();
+    return { locaux: e.locaux.length, surface: T.surface, etage: et.nom };
+  }
+
   return {
     TYPES, SOLS, MURS, POSTES, FAMILLES_LIB,
     etat, defaut, remplacer, sauver, journaliser,
@@ -810,6 +1026,8 @@ App.planMetre = (function () {
     quantites, quantitesToutes, totauxGlobaux, postes, totauxPostes,
     puDe, majPU, validerPU, validerTout, reinitialiserPU,
     alertes, note, noteMarkdown, dqeCSV, envoyerAuChiffrage,
+    definirPlanActif, planActif, surfacesParFinition, indivisibles, complements,
+    prixEtLibelle, synchroniserProjet, TYPE_PIECE, chargerDemo,
     exporterJSON, importerJSON, reinitialiser
   };
 })();

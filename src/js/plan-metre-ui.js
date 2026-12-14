@@ -97,8 +97,13 @@ App.planMetreUi = (function () {
                   e.pages = pages.filter(Boolean);
                   if (!e.etages.length) M().ajouterEtage('Rez-de-chaussée', 0);
                   ui.page = 0;
+                  M().definirPlanActif(fichier.name, pages.filter(Boolean));
                   M().sauver();
-                  rendrePage(1).then(() => { ui.chargement = false; rendre(); });
+                  rendrePage(1).then(() => {
+                    ui.chargement = false;
+                    rendre();
+                    toast('Plan actif : ' + fichier.name + ' — c\'est lui qui sera chiffré');
+                  });
                 }
               }).catch(() => { if (--reste === 0) { ui.chargement = false; rendre(); } });
             }
@@ -122,10 +127,12 @@ App.planMetreUi = (function () {
         e.pages = [{ n: 1, w: charge.largeur, h: charge.hauteur }];
         if (!e.etages.length) M().ajouterEtage('Rez-de-chaussée', 0);
         ui.page = 0;
+        M().definirPlanActif(fichier.name, e.pages);
         M().sauver();
         dessinerImage(charge.image, charge.largeur, charge.hauteur);
         ui.chargement = false;
         rendre();
+        toast('Plan actif : ' + fichier.name + ' — c\'est lui qui sera chiffré');
       }).catch(err => {
         ui.chargement = false;
         rendre();
@@ -211,7 +218,6 @@ App.planMetreUi = (function () {
           <aside class="pm-panneau pm-droite" id="pm-props"></aside>
         </div>
         <div class="pm-bas" id="pm-bas"></div>
-        <div class="pm-modale" id="pm-modale" hidden></div>
       </div>`;
 
     const champ = zone.querySelector('#pm-fichier');
@@ -228,6 +234,19 @@ App.planMetreUi = (function () {
     const scene = zone.querySelector('#pm-scene');
     scene.addEventListener('wheel', surMolette, { passive: false });
     window.addEventListener('keydown', surTouche);
+  }
+
+  /* une seule fenêtre modale pour tout l'onglet (et pour les autres onglets) */
+  function conteneurModale() {
+    let m = document.getElementById('pm-modale');
+    if (!m) {
+      m = document.createElement('div');
+      m.id = 'pm-modale';
+      m.className = 'pm-modale';
+      m.hidden = true;
+      document.body.appendChild(m);
+    }
+    return m;
   }
 
   function toast(msg, erreur) {
@@ -270,6 +289,8 @@ App.planMetreUi = (function () {
       <button class="btn btn-petit" id="pm-annuler" ${ui.historique.length ? '' : 'disabled'}>↶</button>
       <button class="btn btn-petit" id="pm-retablir" ${ui.futur.length ? '' : 'disabled'}>↷</button>
       <span class="pm-pousse"></span>
+      <button class="btn btn-petit" id="pm-demo">🧪 Démo</button>
+      <button class="btn btn-grand btn-petit" id="pm-defaut">⚡ Chiffrage par défaut</button>
       <button class="btn btn-petit" id="pm-params">⚙ Paramètres du plan (DCE)</button>
       <button class="btn btn-petit" id="pm-apercu">👁 Aperçu de la note</button>
       <button class="btn btn-grand btn-petit" id="pm-note">📄 Note → PDF</button>
@@ -294,6 +315,8 @@ App.planMetreUi = (function () {
     $('#pm-annuler').onclick = () => { if (annuler()) toast('Annulé'); };
     $('#pm-retablir').onclick = () => { if (retablir()) toast('Rétabli'); };
     $('#pm-params').onclick = () => ouvrirParams('affaire');
+    $('#pm-demo').onclick = () => lancerDemo();
+    $('#pm-defaut').onclick = () => lancerChiffrageDefaut();
     $('#pm-apercu').onclick = () => apercuNote();
     $('#pm-note').onclick = () => exporterPDF();
     const vide = document.getElementById('pm-vide');
@@ -661,8 +684,8 @@ App.planMetreUi = (function () {
 
         <div class="carte pm-tableau">
           <div class="pm-tableau-tete">
-            <b>Prix unitaires — validés par défaut</b>
-            <span class="hint">${TP.nonValides ? '<b class="pm-alerte">' + TP.nonValides + ' à valider</b>' : 'tous validés'}</span>
+            <b>P.U du métré sur plan</b>
+            <span class="hint">${TP.nonValides ? '<b class="pm-alerte">' + TP.nonValides + ' à valider</b>' : 'tous validés'} · chiffrage complet du projet : onglet Chiffrage</span>
           </div>
           <div class="pm-defile">
             <table class="table">
@@ -691,10 +714,11 @@ App.planMetreUi = (function () {
             <button class="btn btn-petit" id="pm-reset-pu">↺ P.U par défaut</button>
             <button class="btn btn-petit" id="pm-csv">📊 DQE (CSV)</button>
             <button class="btn btn-petit" id="pm-md">📝 Note (Markdown)</button>
-            <button class="btn btn-grand btn-petit" id="pm-envoyer">→ Envoyer au chiffrage</button>
+            <button class="btn btn-grand btn-petit" id="pm-envoyer">⚡ Intégrer au chiffrage (agents)</button>
           </div>
-          <div class="hint pm-note-bas">Les quantités et P.U validés ici alimentent l'onglet <b>Chiffrage</b> et le dossier
-          <b>Documents</b> (devis, DQE, PDF).</div>
+          <div class="hint pm-note-bas">Ce tableau chiffre <b>le plan seul</b>. Pour le chiffrage complet du projet
+          (agents métier + indivisibles), utilisez <b>⚡ Chiffrage par défaut</b> : il alimente les onglets
+          <b>Chiffrage</b> et <b>Documents</b>.</div>
         </div>
       </div>`;
 
@@ -721,13 +745,7 @@ App.planMetreUi = (function () {
       C().telecharger(nomFichier('note') + '.md', M().noteMarkdown(), 'text/markdown', true);
       toast('Note exportée en Markdown');
     };
-    z.querySelector('#pm-envoyer').onclick = () => {
-      const r = M().envoyerAuChiffrage();
-      try { if (App.ui && App.ui.renderDevis) App.ui.renderDevis(); } catch (e) { /* onglet non actif */ }
-      try { if (App.ui && App.ui.majHeader) App.ui.majHeader(); } catch (e) { /* ignoré */ }
-      toast(r.ouvrages ? (r.ouvrages + ' ouvrage(s) envoyés au chiffrage (' + r.lignes + ' lignes)') : 'Aucun poste à envoyer');
-      majTableaux();
-    };
+    z.querySelector('#pm-envoyer').onclick = () => lancerChiffrageDefaut();
   }
 
   /* ---------------- overlay SVG ---------------- */
@@ -1000,8 +1018,7 @@ App.planMetreUi = (function () {
   /* ---------------- fenêtre : paramètres du plan & DCE ---------------- */
   function ouvrirParams(section) {
     ui.sectionParams = section || 'affaire';
-    const modale = document.getElementById('pm-modale');
-    if (!modale) return;
+    const modale = conteneurModale();
     modale.hidden = false;
     rendreParams();
   }
@@ -1011,8 +1028,7 @@ App.planMetreUi = (function () {
   }
 
   function rendreParams() {
-    const modale = document.getElementById('pm-modale');
-    if (!modale) return;
+    const modale = conteneurModale();
     const e = M().etat();
     const d = e.dce, h = e.hyp, ec = e.echelle;
     const calibPret = ui.calib.length === 2;
@@ -1079,6 +1095,7 @@ App.planMetreUi = (function () {
               <label>HSP par défaut (m)<input data-hyp="hsp" type="number" step="0.01" min="0" value="${num(h.hsp, 2.5)}"></label>
               <label>Hauteur de plinthe (m)<input data-hyp="hPlinthe" type="number" step="0.01" min="0" value="${num(h.hPlinthe, 0.1)}"></label>
               <label>Seuil de déduction (m²)<input data-hyp="seuilBaie" type="number" step="0.1" min="0" value="${num(h.seuilBaie, 1)}"></label>
+              <label>Hauteur de faïence (m)<input data-hyp="hFaience" type="number" step="0.05" min="0" value="${num(h.hFaience, 2)}"></label>
             </div>
             <div class="pm-g3">
               <label>Porte L × H (m)<span class="pm-couple">
@@ -1169,8 +1186,7 @@ App.planMetreUi = (function () {
 
   /* ---------------- note : aperçu et export ---------------- */
   function apercuNote() {
-    const modale = document.getElementById('pm-modale');
-    if (!modale) return;
+    const modale = conteneurModale();
     modale.hidden = false;
     modale.innerHTML = `
       <div class="pm-modale-fond" data-fermer></div>
@@ -1207,6 +1223,136 @@ App.planMetreUi = (function () {
     }
   }
 
+
+  /* ---------------- démonstration et chiffrage par défaut ---------------- */
+  /* Tracé du plan de démonstration : mêmes coordonnées que les locaux
+     créés par App.planMetre.chargerDemo() (100 px/m, maison 10 × 7 m). */
+  function dessinerDemo() {
+    const cv = document.getElementById('pm-canvas');
+    if (!cv) return false;
+    ui.doc = null;
+    ui.nomFichier = 'Démo BatiChif (plan généré)';
+    ui.plan = { w: 1100, h: 800 };
+    ui.page = 0;
+    cv.width = 1100; cv.height = 800;
+    const ctx = cv.getContext('2d');
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, 1100, 800);
+    ctx.fillStyle = '#334155';
+    ctx.font = '600 17px -apple-system, "Segoe UI", Roboto, sans-serif';
+    ctx.fillText('Démo BatiChif — niveau 0 · 10,00 × 7,00 m · échelle 1/100', 50, 38);
+    /* murs extérieurs */
+    ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 14;
+    ctx.strokeRect(50, 60, 1000, 700);
+    /* cloisons */
+    ctx.strokeStyle = '#64748b'; ctx.lineWidth = 8;
+    [[500, 60, 500, 410], [800, 60, 800, 410], [50, 410, 1050, 410],
+     [400, 410, 400, 760], [650, 410, 650, 760], [800, 410, 800, 760]]
+      .forEach(([x1, y1, x2, y2]) => {
+        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+      });
+    /* échelle graphique : 1 m */
+    ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(50, 785); ctx.lineTo(150, 785); ctx.stroke();
+    [50, 150].forEach(x => { ctx.beginPath(); ctx.moveTo(x, 778); ctx.lineTo(x, 792); ctx.stroke(); });
+    ctx.fillStyle = '#475569'; ctx.font = '12px -apple-system, "Segoe UI", Roboto, sans-serif';
+    ctx.fillText('1 m', 60, 776);
+    appliquerTaille();
+    majOverlay();
+    majBarre();
+    return true;
+  }
+
+  function lancerDemo() {
+    const L = App.liaison;
+    if (!L || !L.demo) { toast('Démo indisponible', true); return; }
+    const r = L.demo();
+    if (!r || !r.ok) { toast((r && r.erreur) || 'Démo impossible', true); return; }
+    rendre();            /* construit l'onglet et le canvas si besoin */
+    dessinerDemo();      /* trace le plan de démonstration */
+    ui.sel = null;
+    rendre();
+    toast('Plan de démonstration : ' + r.locaux + ' locaux · ' + r2(r.surface) + ' m²');
+    const c = L.chiffrageParDefaut();
+    if (!c || !c.ok) { toast((c && c.erreur) || 'Chiffrage impossible', true); return; }
+    rendre();
+    apercuChiffrage(c);
+  }
+
+  function lancerChiffrageDefaut() {
+    const L = App.liaison;
+    if (!L || !L.chiffrageParDefaut) { toast('Module de liaison indisponible', true); return; }
+    const r = L.chiffrageParDefaut();
+    if (!r.ok) { toast(r.erreur, true); return; }
+    try { if (App.ui && App.ui.majHeader) App.ui.majHeader(); } catch (e) { /* ignoré */ }
+    rendre();
+    apercuChiffrage(r);
+  }
+
+  /* Récapitulatif : ce qui a été fait, les indivisibles ajoutés, les lots */
+  function apercuChiffrage(r) {
+    const modale = conteneurModale();
+    const devis = C().devisParLot().filter(n => n.total > 0.005);
+    const T = C().totaux();
+    modale.hidden = false;
+    modale.innerHTML = `
+      <div class="pm-modale-fond" data-fermer></div>
+      <div class="pm-modale-boite pm-modale-chiffrage" role="dialog" aria-label="Chiffrage par défaut">
+        <div class="pm-modale-tete">
+          <b>⚡ Chiffrage par défaut</b>
+          <span class="hint">plan → pièces → agents → indivisibles → chiffrage</span>
+          <span class="pm-pousse"></span>
+          <button class="btn btn-petit" data-fermer>✕</button>
+        </div>
+        <div class="pm-modale-corps">
+          <div class="pm-recap">
+            <div><span>Surface chiffrée</span><b>${r2(r.surface)} m²</b></div>
+            <div><span>Ouvrages</span><b>${r.ouvrages}</b></div>
+            <div><span>Lignes</span><b>${r.lignes}</b></div>
+            <div><span>Indivisibles ajoutés</span><b>${(r.manquants || []).length}</b></div>
+            <div class="pm-ttc"><span>Total HT</span><b>${r2(r.ht)} €</b></div>
+          </div>
+
+          <section>
+            <h4>Ce qui vient d'être fait</h4>
+            <ul class="pm-journal">${(r.messages || []).map(m => '<li>' + ech(m) + '</li>').join('')}</ul>
+          </section>
+
+          ${(r.manquants || []).length ? `<section>
+            <h4>Indivisibles ajoutés au chiffrage</h4>
+            <p class="hint">Ce qu'une pièce exige même quand le plan ne le dessine pas (interrupteur, prise,
+            plinthes, porte, évacuation…) et que les agents n'avaient pas déjà chiffré.</p>
+            <table class="table"><thead><tr><th>Réf.</th><th>Désignation</th><th>U</th><th>Qté</th><th>P.U</th><th>Total</th><th>Origine du prix</th></tr></thead>
+            <tbody>${r.manquants.map(l => `<tr><td><b>${ech(l.ref)}</b></td><td>${ech(l.designation)}</td>
+              <td>${ech(l.unite)}</td><td>${r2(l.qte)}</td><td>${r2(l.pu)} €</td><td>${r2(l.total)} €</td>
+              <td class="hint">${ech(l.source)}</td></tr>`).join('')}</tbody></table>
+          </section>` : ''}
+
+          <section>
+            <h4>Répartition par lot</h4>
+            <table class="table"><thead><tr><th>Lot</th><th>Intitulé</th><th>Ouvrages</th><th>Total HT</th><th>Part</th></tr></thead>
+            <tbody>${devis.map(n => `<tr><td><b>${ech(n.lot.code)}</b></td><td>${ech(n.lot.nom)}</td>
+              <td>${n.ouvrages.length + n.sous.reduce((s, x) => s + x.ouvrages.length, 0)}</td>
+              <td>${r2(n.total)} €</td><td>${T.ht > 0 ? r0(n.total / T.ht * 100) + ' %' : '—'}</td></tr>`).join('')
+              || '<tr><td colspan="5" class="hint">Aucun ouvrage.</td></tr>'}</tbody>
+            <tfoot><tr><th colspan="3">Total</th><th>${r2(T.ht)} €</th><th>100 %</th></tr></tfoot></table>
+          </section>
+        </div>
+        <div class="pm-modale-pied">
+          <span class="hint">Métré, Chiffrage, Planning, Documents et Audit lisent désormais ce chiffrage.</span>
+          <div class="pm-actions" style="padding:0">
+            <button class="btn btn-petit" id="pm-aller-metre">📏 Métré</button>
+            <button class="btn btn-petit" id="pm-aller-devis">💶 Chiffrage</button>
+            <button class="btn btn-grand btn-petit" id="pm-aller-docs">📄 Documents</button>
+          </div>
+        </div>
+      </div>`;
+    modale.querySelectorAll('[data-fermer]').forEach(b => { b.onclick = fermerParams; });
+    const aller = (nom) => { fermerParams(); try { App.ui.activerTab(nom); } catch (e) { /* ignoré */ } };
+    modale.querySelector('#pm-aller-metre').onclick = () => aller('metre');
+    modale.querySelector('#pm-aller-devis').onclick = () => aller('devis');
+    modale.querySelector('#pm-aller-docs').onclick = () => aller('docs');
+  }
+
   /* ---------------- rendu principal ---------------- */
   function rendre() {
     const zone = document.getElementById('tab-planmetre');
@@ -1227,6 +1373,7 @@ App.planMetreUi = (function () {
   return {
     rendre, ouvrirParams, fermerParams, exporterPDF, apercuNote,
     chargerFichier, rendrePage, annuler, retablir,
+    dessinerDemo, lancerDemo, lancerChiffrageDefaut, apercuChiffrage,
     get etatUi() { return ui; }
   };
 })();

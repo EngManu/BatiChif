@@ -44,6 +44,7 @@ MODULES = [
     ("js/audit.js", "contrôle qualité du chiffrage"),
     ("js/ui.js", "interface : onglets et rendus"),
     ("js/main.js", "démarrage"),
+    ("js/liaison.js", "liaison des onglets : plan actif, chiffrage par défaut, bandeau"),
     ("js/plan-metre-ui.js", "plan & métré : dessin sur plan, paramètres DCE, tableaux"),
     ("js/onglets.js", "onglets additionnels — chargé après main.js (Plan & métré, Compétences, Audit)"),
     ("js/vendor/pdf.worker.b64.js", "worker pdf.js embarqué (base64)"),

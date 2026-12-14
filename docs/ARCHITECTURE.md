@@ -30,7 +30,7 @@ L'ordre est déclaré dans `MODULES` (build.py) et compte :
 ```
 data → core → vendor/pdf.min → plan → plan-metre → agents → profil → pipeline
 → planning → docs → excel → equipe → base → historique → skills → audit → ui → main
-→ plan-metre-ui → onglets → vendor/pdf.worker.b64
+→ liaison → plan-metre-ui → onglets → vendor/pdf.worker.b64
 ```
 
 `onglets.js` vient **après** `main.js` : il ajoute ses écouteurs
@@ -46,6 +46,7 @@ navigation une fois l'interface initialisée.
 | `plan.js` | Lecture d'image/PDF, détection murs/ouvertures/pièces, plan de repérage | `App.plan` |
 | `plan-metre.js` | **Plan & métré** : étages, locaux, linéaires, points, échelle, quantités, postes et P.U validés, note et DQE | `App.planMetre` |
 | `plan-metre-ui.js` | Interface du métré : barre d'outils, canvas + SVG, arborescence, propriétés, tableaux, fenêtre DCE (aucun calcul : tout passe par `App.planMetre`) | `App.planMetreUi` |
+| `liaison.js` | **Chef d'orchestre** : plan actif, synchronisation plan → pièces, chiffrage par défaut (agents + indivisibles), bandeau rappelé sur chaque onglet, complétion du chiffrage issu du pipeline | `App.liaison` |
 | `agents.js` | Agents métier par lot : ouvrages, quantités, prix, questions | `App.agents` |
 | `pipeline.js` | Orchestration : analyse → agents → ouvrages → planning → documents | `App.pipeline` |
 | `profil.js` | Profil d'entreprise : taux horaires, frais, bénéfice, TVA, trame documentaire | `App.profil` |
@@ -133,6 +134,39 @@ compris par le CLI Python.
 
 `localStorage`, trois clés : `batchif.projet.v6`, `batchif.profil.v6`,
 `batchif.historique.v6`, `batchif.base.v6`. Aucune requête réseau.
+
+## Une seule chaîne : le plan actif
+
+`liaison.js` impose une règle simple : **le plan chargé est le plan du projet**.
+
+```
+Plan & métré (locaux, linéaires, points)
+        │  synchroniserProjet()
+        ▼
+projet.pieces  ──► App.agents.toutGenerer() ──► ouvrages par lot
+        │                                            │
+        │  complements()  (indivisibles absents)      │
+        ▼                                            ▼
+projet.planActif · projet.chiffrageDefaut ──► Métré, Chiffrage, Planning,
+                                              Documents, Audit (même vérité)
+```
+
+Trois points d'attention pour qui reprend le code :
+
+- **`projet.planActif`** (nom, pages, date, px/m) est posé au chargement d'un
+  plan (Plan & métré) et au dépôt d'un fichier (Dépôt, via le pipeline patché).
+- **`agents.contexte()` respecte les pièces déjà nommées** : une pièce qui arrive
+  avec `nom` + `type` (cas du métré sur plan) n'est pas renommée par les
+  heuristiques de surface. Sans cela, un « Séjour » de 12 m² deviendrait une
+  « Cuisine ».
+- **`planMetre.complements(ouvrages, alt)`** ne renvoie que les indivisibles
+  absents du chiffrage existant. La fonction est donc sans effet quand on la
+  rejoue : deux relances donnent le même total (vérifié par
+  `tests/test_liaison.py`).
+
+En l'absence de plan dessiné, seuls les indivisibles calculables sur les pièces
+(plinthes, chauffage) sont vérifiés — et un plan chargé mais vide **bloque** le
+chiffrage au lieu de chiffrer autre chose.
 
 ## Les compétences comme contrat
 
