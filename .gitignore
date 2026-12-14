@@ -1,0 +1,24 @@
+# Systèmes
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+*.egg-info/
+
+# Éditeurs
+.vscode/
+.idea/
+*.swp
+
+# Sorties locales (le livrable dist/ est versionné, ces fichiers ne le sont pas)
+*.log
+dqe.csv
+*-audit.md
+*-audit.csv
+*-competences.md
