@@ -25,6 +25,7 @@ DIST = RACINE / "dist"
 
 # (chemin, description) — l'ordre compte
 MODULES = [
+    ("js/stockage.js", "stockage de secours (localStorage indisponible)"),
     ("js/data.js", "données métier : lots, grandeurs, prix, cadences"),
     ("js/core.js", "cœur : projet, pièces, ouvrages, métré, chiffrage"),
     ("js/vendor/pdf.min.js", "pdf.js (lecture des plans PDF)"),

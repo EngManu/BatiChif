@@ -29,6 +29,9 @@ le projet suit une version simple MAJEUR.MINEUR.CORRECTIF.
 ### Modifié
 - Le dépôt passe d'un fichier HTML unique à un projet source assemblé :
   `src/` → `dist/BatiChif.html` via `build.py`.
+- `src/js/stockage.js` : si `localStorage` est indisponible (aperçu en iframe
+  sandboxée, navigation privée stricte), la plateforme bascule sur un stockage
+  en mémoire au lieu de lever une `SecurityError`.
 - Les onglets additionnels sont gérés par `src/js/onglets.js`, sans toucher au
   cœur de l'interface.
 
