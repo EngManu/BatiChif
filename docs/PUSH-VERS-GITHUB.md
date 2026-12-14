@@ -1,10 +1,19 @@
 # Publier BatiChif sur GitHub
 
-Le dépôt est déjà initialisé (branche `main`, commits prêts). Il ne manque que
-la destination : aucun compte GitHub n'est connecté à cette conversation, donc
-la publication se fait par une commande à lancer chez vous.
+Le dépôt est déjà initialisé (branche `main`, commits prêts) et le dépôt
+distant est configuré :
 
-## Option A — `gh` (recommandé, 3 commandes)
+```bash
+git remote -v
+# origin  https://github.com/eungwepe-byte/BatiChif.git (fetch)
+# origin  https://github.com/eungwepe-byte/BatiChif.git (push)
+```
+
+Il ne reste donc qu'à s'authentifier et pousser. Aucun compte GitHub n'est
+connecté à cette conversation : la publication se fait par une commande à
+lancer chez vous, ci-dessous.
+
+## Option A — pousser vers le dépôt déjà configuré
 
 ```bash
 cd "Agent IA/BatiChif"
@@ -12,11 +21,21 @@ cd "Agent IA/BatiChif"
 # 1. s'authentifier (une fois par machine)
 gh auth login
 
-# 2. créer le dépôt distant et pousser
-gh repo create BatiChif --public --source=. --remote=origin --push
+# 2. pousser la branche main vers origin
+git push -u origin main
+```
 
-# 3. voir l'URL du dépôt
-gh repo view --web
+Si le dépôt distant est vide, c'est suffisant. S'il contient déjà un README
+créé par GitHub, récupérez-le d'abord :
+
+```bash
+git pull --rebase origin main && git push -u origin main
+```
+
+## Option A bis — créer le dépôt et pousser en une commande
+
+```bash
+gh repo create BatiChif --public --source=. --remote=origin --push
 ```
 
 Remplacez `--public` par `--private` pour un dépôt privé.
