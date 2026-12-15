@@ -3,6 +3,32 @@
 Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ;
 le projet suit une version simple MAJEUR.MINEUR.CORRECTIF.
 
+## [1.4.0] — 2026-12-15
+
+### Modifié
+- L'onglet « Plan & métré » devient **« Plan »** et remonte **avant Métré** :
+  l'ordre des onglets suit le travail (Dépôt → Plan → Métré → Chiffrage).
+- Onglet Plan allégé : trois panneaux repliables (Locaux, Propriétés, Tableaux),
+  bouton **⛶ Plan seul**, tableaux repliés par défaut.
+- Fenêtre de paramètres du plan **compacte** et découpée en quatre sections
+  pliables (affaire, échelle, hypothèses, remise à zéro).
+- Panneau de propriétés en blocs pliables, avec une rubrique
+  **« Éléments de métré de ce local »** et un lien direct vers l'onglet Métré.
+
+### Ajouté
+- **Plan vierge** : modéliser un plan sans fichier (largeur × profondeur ×
+  échelle), grille au mètre, dessin des pièces, chiffrage par défaut identique.
+- **Détail du plan** dans l'onglet Métré (sol, périmètre, murs, plafond,
+  plinthes, ouvertures par local) avec retour **✎ Modifier** vers le plan.
+- **Planning éditable** : durée et nom modifiables, ajout de tâche, ajout de
+  jalon (durée 0), suppression, réordonnancement, dates et Gantt recalculés.
+- **Compétences** : *Appliquer toutes* / *Annuler toutes*, case de sélection par
+  fiche, *Tout plier* / *Tout déplier*, pliage fiche par fiche (pliées par défaut).
+- **Navigation transversale** `App.ui.allerA()` : chaque constat d'audit a un
+  bouton **Corriger →** qui ouvre l'onglet et surligne la zone à modifier ;
+  chaque point d'arbitrage un bouton **Aller à la zone à régler →**.
+- `tests/test_ergonomie.py` : 55 contrôles navigateur sur ces parcours.
+
 ## [1.1.0] — 2026-12-14
 
 ### Ajouté

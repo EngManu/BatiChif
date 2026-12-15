@@ -44,7 +44,9 @@ App.planMetreUi = (function () {
     historique: [],
     futur: [],
     glisse: null,
-    sectionParams: 'affaire'
+    sectionParams: 'affaire',
+    /* panneaux repliables : quand tout est fermé, il ne reste que le plan */
+    panneaux: { gauche: true, droite: true, bas: false }
   };
 
   const r2 = (n) => new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(num(n, 0));
@@ -175,9 +177,10 @@ App.planMetreUi = (function () {
   }
 
   /* fond blanc quand aucun plan n'est chargé : le dessin reste possible */
-  function fondBlanc() {
+  function fondBlanc(force) {
     const cv = document.getElementById('pm-canvas');
-    if (!cv || cv.width) return;
+    if (!cv) return;
+    if (cv.width && !force) return;
     /* on reprend les dimensions du plan mémorisé : les annotations restent cadrées */
     const pages = M().etat().pages || [];
     const pg = pages[ui.page];
@@ -185,9 +188,19 @@ App.planMetreUi = (function () {
     cv.width = ui.plan.w; cv.height = ui.plan.h;
     const ctx = cv.getContext('2d');
     ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);
-    ctx.strokeStyle = '#eef2f7'; ctx.lineWidth = 1;
-    for (let x = 0; x < cv.width; x += 100) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, cv.height); ctx.stroke(); }
-    for (let y = 0; y < cv.height; y += 100) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(cv.width, y); ctx.stroke(); }
+    /* grille métrique quand l'échelle est connue : on modélise « au mètre »
+       sans plan, chaque carreau = 1 m (trait fort tous les 5 m) */
+    const pas = M().pxM() > 0 ? M().pxM() : 100;
+    for (let i = 0, x = 0; x <= cv.width; i++, x = i * pas) {
+      const fort = M().pxM() > 0 && i % 5 === 0;
+      ctx.strokeStyle = fort ? '#dbe4ee' : '#eef2f7'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(Math.round(x) + 0.5, 0); ctx.lineTo(Math.round(x) + 0.5, cv.height); ctx.stroke();
+    }
+    for (let i = 0, y = 0; y <= cv.height; i++, y = i * pas) {
+      const fort = M().pxM() > 0 && i % 5 === 0;
+      ctx.strokeStyle = fort ? '#dbe4ee' : '#eef2f7'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(0, Math.round(y) + 0.5); ctx.lineTo(cv.width, Math.round(y) + 0.5); ctx.stroke();
+    }
     appliquerTaille();
   }
 
@@ -208,7 +221,7 @@ App.planMetreUi = (function () {
       <div class="pm">
         <div class="pm-barre" id="pm-barre"></div>
         <input type="file" id="pm-fichier" accept="application/pdf,image/*" hidden>
-        <div class="pm-corps">
+        <div class="pm-corps" id="pm-corps">
           <aside class="pm-panneau pm-gauche" id="pm-arbo"></aside>
           <div class="pm-scene" id="pm-scene">
             <div class="pm-vide" id="pm-vide"></div>
@@ -288,7 +301,14 @@ App.planMetreUi = (function () {
       <span class="pm-sep"></span>
       <button class="btn btn-petit" id="pm-annuler" ${ui.historique.length ? '' : 'disabled'}>↶</button>
       <button class="btn btn-petit" id="pm-retablir" ${ui.futur.length ? '' : 'disabled'}>↷</button>
+      <span class="pm-vue">
+        <button class="btn btn-petit pm-bascule${ui.panneaux.gauche ? ' on' : ''}" id="pm-pan-gauche" title="Afficher / masquer la liste des locaux">◧ Locaux</button>
+        <button class="btn btn-petit pm-bascule${ui.panneaux.droite ? ' on' : ''}" id="pm-pan-droite" title="Afficher / masquer les propriétés">◨ Propriétés</button>
+        <button class="btn btn-petit pm-bascule${ui.panneaux.bas ? ' on' : ''}" id="pm-pan-bas" title="Afficher / masquer les tableaux de quantités">▤ Tableaux</button>
+        <button class="btn btn-petit" id="pm-pan-seul" title="Ne garder que le plan (F)">⛶ Plan seul</button>
+      </span>
       <span class="pm-pousse"></span>
+      <button class="btn btn-petit" id="pm-vierge" title="Modéliser un plan sans fichier : grille au mètre">＋ Plan vierge</button>
       <button class="btn btn-petit" id="pm-demo">🧪 Démo</button>
       <button class="btn btn-grand btn-petit" id="pm-defaut">⚡ Chiffrage par défaut</button>
       <button class="btn btn-petit" id="pm-params">⚙ Paramètres du plan (DCE)</button>
@@ -314,6 +334,17 @@ App.planMetreUi = (function () {
     $('#pm-ajuster').onclick = () => ajuster();
     $('#pm-annuler').onclick = () => { if (annuler()) toast('Annulé'); };
     $('#pm-retablir').onclick = () => { if (retablir()) toast('Rétabli'); };
+    const replier = () => { majPanneaux(); majBarre(); setTimeout(ajuster, 60); };
+    $('#pm-pan-gauche').onclick = () => { ui.panneaux.gauche = !ui.panneaux.gauche; replier(); };
+    $('#pm-pan-droite').onclick = () => { ui.panneaux.droite = !ui.panneaux.droite; replier(); };
+    $('#pm-pan-bas').onclick = () => { ui.panneaux.bas = !ui.panneaux.bas; replier(); };
+    $('#pm-pan-seul').onclick = () => {
+      const seul = ui.panneaux.gauche || ui.panneaux.droite || ui.panneaux.bas;
+      ui.panneaux = { gauche: !seul, droite: !seul, bas: !seul };
+      replier();
+      toast(seul ? 'Plan seul : panneaux repliés' : 'Panneaux réaffichés');
+    };
+    $('#pm-vierge').onclick = () => ouvrirPlanVierge();
     $('#pm-params').onclick = () => ouvrirParams('affaire');
     $('#pm-demo').onclick = () => lancerDemo();
     $('#pm-defaut').onclick = () => lancerChiffrageDefaut();
@@ -332,11 +363,117 @@ App.planMetreUi = (function () {
           <div class="hint">PDF (multi-pages) ou image. Les annotations sont conservées dans le projet ;
           après un rechargement, il suffit de recharger le même plan.<br>
           Sans plan, vous pouvez tout de même saisir les paramètres et les locaux à la main.</div>
-          <button class="btn btn-grand btn-petit" id="pm-vide-charger">📂 Charger un plan</button>
+          <div class="rangée" style="justify-content:center;gap:8px">
+            <button class="btn btn-grand btn-petit" id="pm-vide-charger">📂 Charger un plan</button>
+            <button class="btn btn-petit" id="pm-vide-vierge">＋ Modéliser sans plan</button>
+          </div>
         </div>` : '';
       const b = document.getElementById('pm-vide-charger');
       if (b) b.onclick = () => document.getElementById('pm-fichier').click();
+      const bv = document.getElementById('pm-vide-vierge');
+      if (bv) bv.onclick = () => ouvrirPlanVierge();
     }
+  }
+
+  /* ---------------- panneaux repliables ---------------- */
+  function majPanneaux() {
+    const c = document.getElementById('pm-corps');
+    if (c) {
+      c.classList.toggle('pm-sans-gauche', !ui.panneaux.gauche);
+      c.classList.toggle('pm-sans-droite', !ui.panneaux.droite);
+    }
+    const b = document.getElementById('pm-bas');
+    if (b) b.classList.toggle('pm-cache', !ui.panneaux.bas);
+  }
+
+  function ouvrirPanneau(nom) {
+    if (!nom) return;
+    ui.panneaux[nom] = true;
+    majPanneaux();
+  }
+
+  /* ---------------- modéliser un plan sans fichier ---------------- */
+  function ouvrirPlanVierge() {
+    const modale = conteneurModale();
+    modale.hidden = false;
+    const e = M().etat();
+    modale.innerHTML = `
+      <div class="pm-modale-fond" data-fermer></div>
+      <div class="pm-modale-boite pm-modale-compact" role="dialog" aria-label="Créer un plan vierge">
+        <div class="pm-modale-tete">
+          <b>＋ Modéliser un plan sans fichier</b>
+          <button class="btn btn-petit" data-fermer>✕</button>
+        </div>
+        <div class="pm-modale-corps">
+          <p class="hint">Pour les affaires sans plan numérique : on travaille sur une grille au mètre.
+          Dessinez ensuite les pièces à la souris (outil <b>Pièce</b>), chaque carreau valant 1 m.</p>
+          <div class="pm-g3">
+            <label>Largeur du bâtiment (m)<input id="pv-largeur" type="number" step="0.5" min="2" value="12"></label>
+            <label>Profondeur (m)<input id="pv-hauteur" type="number" step="0.5" min="2" value="9"></label>
+            <label>Échelle de travail (px/m)<input id="pv-pxm" type="number" step="1" min="10" max="300" value="${M().pxM() > 0 ? Math.round(M().pxM()) : 50}"></label>
+          </div>
+          <label>Nom du plan<input id="pv-nom" value="${ech((e.dce && e.dce.affaire) ? 'Plan — ' + e.dce.affaire : 'Plan modélisé')}"></label>
+          <div class="pm-actions">
+            <button class="btn btn-grand" id="pv-creer">Créer le plan et dessiner</button>
+          </div>
+          <p class="hint">Un plan vierge remplace le fond de plan : les annotations déjà saisies sont conservées
+          et restent cadrées sur la nouvelle grille.</p>
+        </div>
+      </div>`;
+    modale.querySelectorAll('[data-fermer]').forEach(b => { b.onclick = fermerParams; });
+    modale.querySelector('#pv-creer').onclick = () => {
+      creerPlanVierge({
+        largeur: num(modale.querySelector('#pv-largeur').value, 12),
+        hauteur: num(modale.querySelector('#pv-hauteur').value, 9),
+        pxm: num(modale.querySelector('#pv-pxm').value, 50),
+        nom: modale.querySelector('#pv-nom').value.trim()
+      });
+    };
+  }
+
+  function creerPlanVierge(opts) {
+    opts = opts || {};
+    const largeur = Math.max(2, num(opts.largeur, 12));
+    const hauteur = Math.max(2, num(opts.hauteur, 9));
+    const pxm = Math.max(10, num(opts.pxm, 50));
+    const w = Math.round(largeur * pxm);
+    const h = Math.round(hauteur * pxm);
+    avant();
+    ui.doc = null;
+    ui.page = 0;
+    ui.plan = { w: w, h: h };
+    ui.nomFichier = opts.nom || 'Plan vierge ' + largeur + ' × ' + hauteur + ' m';
+    const e = M().etat();
+    e.pages = [{ n: 1, w: w, h: h, vierge: true }];
+    if (!e.etages.length) M().ajouterEtage('Rez-de-chaussée', 0);
+    M().echelleDirecte(pxm);
+    M().definirPlanActif(ui.nomFichier, e.pages);
+    M().sauver();
+    fermerParams();
+    const cv = document.getElementById('pm-canvas');
+    if (cv) { cv.width = w; cv.height = h; }
+    fondBlanc(true);
+    ui.outil = 'piece';
+    ui.trace = [];
+    rendre();
+    ajuster();
+    toast('Plan vierge prêt : grille au mètre, dessinez les pièces');
+    return { largeur: largeur, hauteur: hauteur, pxm: pxm, w: w, h: h, nom: ui.nomFichier };
+  }
+
+  /* sélection programmée d'un élément (utilisée par l'onglet Métré) */
+  function selectionner(type, id) {
+    if (!type || !id) return false;
+    const e = M().etat();
+    if (type === 'local' && !M().local(id)) return false;
+    if (type === 'lineaire' && !e.lineaires.find(x => x.id === id)) return false;
+    if (type === 'point' && !e.points.find(x => x.id === id)) return false;
+    ui.sel = { type: type, id: id };
+    ouvrirPanneau('droite');
+    majProprietes(); majOverlay(); majArbo();
+    const sc = document.getElementById('pm-scene');
+    if (sc) sc.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    return true;
   }
 
   function ajuster() {
@@ -487,6 +624,8 @@ App.planMetreUi = (function () {
             ${etages.map(x => `<option value="${x.id}"${l.etageId === x.id ? ' selected' : ''}>${ech(x.nom)}</option>`).join('')}
           </select>
         </label>
+        <details class="pm-acc" open>
+        <summary>Dimensions et finitions</summary>
         <div class="pm-duo">
           <label>HSP (m)<input data-ch="hsp" type="number" step="0.01" min="0" value="${num(l.hsp, 2.5)}"></label>
           <label>Chauffage (W/m²)<input data-ch="wm2" type="number" step="1" min="0" value="${num(l.wm2, 50)}"></label>
@@ -500,15 +639,19 @@ App.planMetreUi = (function () {
           </label>
         </div>
         <label class="pm-case"><input type="checkbox" data-ch="plinthe" ${l.plinthe ? 'checked' : ''}> Plinthes dans ce local</label>
+        </details>
 
-        <div class="carte-sous">Ouvertures (déduites des murs)</div>
+        <details class="pm-acc" open>
+        <summary>Ouvertures (déduites des murs)</summary>
         <div class="pm-trio">
           <label>Portes<input data-ch="ouv" data-ouv="portes" type="number" min="0" step="1" value="${num((l.ouvertures || {}).portes, 0)}"></label>
           <label>Fenêtres<input data-ch="ouv" data-ouv="fenetres" type="number" min="0" step="1" value="${num((l.ouvertures || {}).fenetres, 0)}"></label>
           <label>Baies<input data-ch="ouv" data-ouv="baies" type="number" min="0" step="1" value="${num((l.ouvertures || {}).baies, 0)}"></label>
         </div>
+        </details>
 
-        <div class="carte-sous">Utilités</div>
+        <details class="pm-acc">
+        <summary>Utilités (prises, points d'eau, VMC)</summary>
         <div class="pm-trio">
           <label>Prises<input data-ch="uit" data-uit="prises" type="number" min="0" step="1" value="${num((l.uit || {}).prises, 0)}"></label>
           <label>Lumineux<input data-ch="uit" data-uit="lumieres" type="number" min="0" step="1" value="${num((l.uit || {}).lumieres, 0)}"></label>
@@ -518,7 +661,12 @@ App.planMetreUi = (function () {
           <label>Évacuations<input data-ch="uit" data-uit="evac" type="number" min="0" step="1" value="${num((l.uit || {}).evac, 0)}"></label>
           <label>Bouches VMC<input data-ch="uit" data-uit="vmc" type="number" min="0" step="1" value="${num((l.uit || {}).vmc, 0)}"></label>
         </div>
+        </details>
+
+        <details class="pm-acc">
+        <summary>Note de métré</summary>
         <label>Note<textarea data-ch="note" rows="2">${ech(l.note || '')}</textarea></label>
+        </details>
       </div>
 
       <div class="pm-mesures">
@@ -529,6 +677,8 @@ App.planMetreUi = (function () {
         <div><span>Plinthes</span><b>${l.plinthe ? (M().pxM() > 0 ? r2(q.plinthes) + ' ml' : '—') : '—'}</b></div>
         <div><span>Chauffage</span><b>${r2(q.chauffageKW)} kW</b></div>
       </div>
+
+      ${pontMetre(l, q)}
 
       <div class="pm-actions">
         <button class="btn btn-petit" data-act="dupliquer">⧉ Dupliquer</button>
@@ -560,6 +710,10 @@ App.planMetreUi = (function () {
         majArbo(); majProprietes(); majTableaux(); majOverlay();
       };
     });
+    const versMetre = z.querySelector('#pm-vers-metre');
+    if (versMetre) versMetre.onclick = () => {
+      if (App.ui && App.ui.allerA) App.ui.allerA('metre', { selecteur: '#mt-detail-plan' });
+    };
     z.querySelectorAll('[data-act]').forEach(b => {
       b.onclick = () => {
         if (b.dataset.act === 'dupliquer') { avant(); const c = M().dupliquerLocal(l.id); if (c) { ui.sel = { type: 'local', id: c.id }; rendre(); } }
@@ -575,6 +729,35 @@ App.planMetreUi = (function () {
         }
       };
     });
+  }
+
+  /* ce que ce local exige au métré : la même lecture que l'onglet Métré */
+  function pontMetre(l, q) {
+    const e = M().etat();
+    const h = e.hyp;
+    const sol = (M().SOLS.find(x => x.code === l.sol) || {}).libelle || l.sol || '—';
+    const mur = (M().MURS.find(x => x.code === l.mur) || {}).libelle || l.mur || '—';
+    const k = M().pxM() > 0;
+    const ligne = (libelle, valeur, unite) => `<tr><td>${ech(libelle)}</td><td><b>${valeur}</b> ${unite}</td></tr>`;
+    const faïence = l.mur === 'faience' ? Math.min(num(l.hsp, h.hsp), num(h.hFaience, 2)) * q.perimetre : 0;
+    const ouv = q.ouvertures.portes + q.ouvertures.fenetres + q.ouvertures.baies;
+    return `
+      <details class="pm-acc pm-pont" open>
+        <summary>Éléments de métré de ce local</summary>
+        <table class="pm-tab-pont"><tbody>
+          ${ligne('Sol — ' + sol, k ? r2(q.surface) : '—', 'm²')}
+          ${ligne('Murs — ' + mur, k ? r2(q.murs) : '—', 'm²')}
+          ${ligne('Plafond', k ? r2(q.plafond) : '—', 'm²')}
+          ${ligne('Plinthes', l.plinthe && k ? r2(q.plinthes) : '—', 'ml')}
+          ${faïence > 0 ? ligne('Faïence (' + r2(num(h.hFaience, 2)) + ' m)', r2(faïence), 'm²') : ''}
+          ${ligne('Ouvertures à déduire', ouv + ' · ' + r2(q.deduit), 'm²')}
+          ${ligne('Prises / lumineux', num((l.uit || {}).prises, 0) + ' / ' + num((l.uit || {}).lumieres, 0), 'u')}
+          ${ligne("Points d'eau / évac.", num((l.uit || {}).eau, 0) + ' / ' + num((l.uit || {}).evac, 0), 'u')}
+          ${ligne('Chauffage', r2(q.chauffageKW), 'kW')}
+        </tbody></table>
+        <div class="hint">Ces valeurs alimentent l'onglet Métré puis le chiffrage (plinthes, faïence, prises…).</div>
+        <button class="btn btn-petit" id="pm-vers-metre">→ Voir dans Métré</button>
+      </details>`;
   }
 
   function propsLineaire(z, li) {
@@ -1040,8 +1223,8 @@ App.planMetreUi = (function () {
           <button class="btn btn-petit" data-fermer>✕</button>
         </div>
         <div class="pm-modale-corps">
-          <section>
-            <h4>1. Affaire (données du DCE)</h4>
+          <details class="pm-acc-sec" open>
+            <summary class="pm-sec-titre">1. Affaire (données du DCE)</summary>
             <div class="pm-g2">
               <label>Affaire<input data-dce="affaire" value="${ech(d.affaire)}" placeholder="Ex. Maison R+1 — 120 m²"></label>
               <label>Référence / marché<input data-dce="reference" value="${ech(d.reference)}" placeholder="Ex. 2026-014"></label>
@@ -1057,10 +1240,10 @@ App.planMetreUi = (function () {
               <label>Maître d'œuvre / BET<input data-dce="maitreOeuvre" value="${ech(d.maitreOeuvre)}"></label>
             </div>
             <label>Observations reprises dans la note<textarea data-dce="notes" rows="2">${ech(d.notes)}</textarea></label>
-          </section>
+          </details>
 
-          <section>
-            <h4>2. Échelle du plan</h4>
+          <details class="pm-acc-sec" open>
+            <summary class="pm-sec-titre">2. Échelle du plan</summary>
             <div class="pm-echelle">
               <div>
                 <div class="pm-etat ${M().pxM() > 0 ? 'ok' : 'ko'}">
@@ -1087,10 +1270,10 @@ App.planMetreUi = (function () {
                 </ul>
               </div>
             </div>
-          </section>
+          </details>
 
-          <section>
-            <h4>3. Hypothèses de métré</h4>
+          <details class="pm-acc-sec">
+            <summary class="pm-sec-titre">3. Hypothèses de métré</summary>
             <div class="pm-g3">
               <label>HSP par défaut (m)<input data-hyp="hsp" type="number" step="0.01" min="0" value="${num(h.hsp, 2.5)}"></label>
               <label>Hauteur de plinthe (m)<input data-hyp="hPlinthe" type="number" step="0.01" min="0" value="${num(h.hPlinthe, 0.1)}"></label>
@@ -1114,16 +1297,16 @@ App.planMetreUi = (function () {
               <label>TVA (%)<input data-hyp="tva" type="number" step="0.1" min="0" value="${num(h.tva, 20)}"></label>
               <label>Décimales<input data-hyp="decimals" type="number" step="1" min="0" max="3" value="${num(h.decimals, 2)}"></label>
             </div>
-          </section>
+          </details>
 
-          <section>
-            <h4>4. Remise à zéro</h4>
+          <details class="pm-acc-sec">
+            <summary class="pm-sec-titre">4. Remise à zéro</summary>
             <p class="hint">Ces actions ne touchent pas aux prix validés ni aux ouvrages déjà envoyés au chiffrage.</p>
             <div class="pm-actions">
               <button class="btn btn-petit" id="pm-reset-pu2">↺ Remettre les P.U par défaut</button>
               <button class="btn btn-petit pm-danger" id="pm-vider">🗑 Vider le métré (étages, locaux, linéaires)</button>
             </div>
-          </section>
+          </details>
         </div>
         <div class="pm-modale-pied">
           <span class="hint">Les paramètres sont enregistrés avec le projet.</span>
@@ -1359,6 +1542,7 @@ App.planMetreUi = (function () {
     if (!zone) return;
     if (!zone.querySelector('.pm')) construire(zone);
     fondBlanc();
+    majPanneaux();
     majBarre();
     majArbo();
     majProprietes();
@@ -1374,6 +1558,7 @@ App.planMetreUi = (function () {
     rendre, ouvrirParams, fermerParams, exporterPDF, apercuNote,
     chargerFichier, rendrePage, annuler, retablir,
     dessinerDemo, lancerDemo, lancerChiffrageDefaut, apercuChiffrage,
+    creerPlanVierge, ouvrirPlanVierge, majPanneaux, ouvrirPanneau, selectionner,
     get etatUi() { return ui; }
   };
 })();

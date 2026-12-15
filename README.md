@@ -62,6 +62,8 @@ BatiChif/
 ├── tests/test_plan_metre_ui.py   ← parcours navigateur : dessin, quantités, P.U, note
 ├── tests/test_plan_metre_pdf.py  ← chargement d'un vrai PDF, calibrage, 2 niveaux
 ├── tests/test_liaison.py         ← plan actif, chiffrage par défaut, indivisibles
+├── tests/test_ergonomie.py       ← ergonomie v1.4 : panneaux, plan vierge, planning,
+│                                   compétences, navigation audit → zone à corriger
 ├── examples/projet-demo.json     ← dossier complet exporté depuis la plateforme
 ├── examples/plan-demo.pdf        ← plan de démonstration 2 niveaux (avec sa source .html)
 ├── references/                   ← index des normes, limites et sources
@@ -101,6 +103,14 @@ Catalogue complet : [`skills/README.md`](skills/README.md).
 | Onglet Compétences | Onglet Audit |
 | --- | --- |
 | ![Compétences](docs/captures/competences.png) | ![Audit](docs/captures/audit.png) |
+
+| Plan seul : plus que le plan | Modéliser sans plan (grille au mètre) |
+| --- | --- |
+| ![Plan seul](docs/captures/plan-seul.png) | ![Plan vierge](docs/captures/plan-vierge.png) |
+
+| Planning éditable (durées, jalons) | Compétences : sélection et pliage |
+| --- | --- |
+| ![Planning](docs/captures/planning-editable.png) | ![Compétences](docs/captures/competences.png) |
 
 | Démo : plan, métré et chiffrage par défaut | Récapitulatif du chiffrage par défaut |
 | --- | --- |
@@ -181,21 +191,38 @@ Une **démo complète** est disponible partout (bouton `🧪 Démo`) : elle gén
 plan de maison 10 × 7 m (7 locaux meublés en équipements), le métré, puis le
 chiffrage par défaut — de quoi voir toute la chaîne sans charger de fichier.
 
+## L'ergonomie de la v1.4 : un onglet, une tâche
+
+Les onglets suivent maintenant l'ordre du travail — **Dépôt → Plan → Métré → Chiffrage** —
+et chaque onglet peut se réduire pour ne garder que l'essentiel :
+
+| Onglet | Ce qui a changé |
+| --- | --- |
+| **Plan** | L'onglet « Plan & métré » devient **Plan** et passe avant Métré. Trois panneaux (Locaux, Propriétés, Tableaux) se replient un par un, et **⛶ Plan seul** ne laisse que le plan à l'écran. |
+| **Plan vierge** | Sans plan numérique : **＋ Plan vierge** crée une grille au mètre (largeur × profondeur × échelle), on dessine les pièces à la souris, les surfaces sortent en m² et le chiffrage par défaut fonctionne comme sur un vrai plan. |
+| **Paramètres** | Fenêtre plus compacte, en quatre sections pliables (affaire, échelle, hypothèses, remise à zéro) : deux sont ouvertes, les autres se déplient au besoin. |
+| **Propriétés** | Blocs pliables, et surtout une rubrique **« Éléments de métré de ce local »** : sol, murs, plafond, plinthes, faïence, ouvertures déduites, prises, points d'eau, chauffage — avec **→ Voir dans Métré**. |
+| **Métré** | Nouvelle carte **« Détail du plan »** : un tableau par local (sol, périmètre, murs, plafond, plinthes, ouvertures) et un bouton **✎ Modifier** qui ramène sur le local dans l'onglet Plan. |
+| **Planning** | Durées modifiables ligne par ligne, renommage, **＋ Tâche**, **◆ Jalon** (durée 0), suppression, montée/descente ; dates et Gantt recalculés à chaque frappe. |
+| **Compétences** | **✓ Appliquer toutes**, **✕ Annuler toutes**, case de sélection par fiche, **⊟ Tout plier / ⊞ Tout déplier** et pliage fiche par fiche (les fiches sont pliées par défaut). |
+| **Audit** | Chaque constat a un bouton **Corriger →** qui ouvre l'onglet concerné et **surligne la zone à modifier** (prix, TVA, marge, planning, compétences…). Les points de contrôle ont un bouton **Traiter →** qui ouvre la fiche de la compétence. |
+| **Arbitrage** | Chaque point non résolu a un bouton **Aller à la zone à régler →**. |
+
 ## Ce que fait la plateforme
 
 | Onglet | Ce qu'on y fait |
 | --- | --- |
 | **Dépôt** | Déposer un plan (image ou PDF), décrire le projet, lancer le chiffrage, voir l'historique et le portefeuille. |
-| **Plan & métré** | Charger un plan PDF (multi-pages) ou une image, **dessiner les pièces à la souris**, calibrer l'échelle sur une cote, éditer chaque local (usage, hauteur, ouvertures, utilités), valider les P.U. Un bouton **⚡ Chiffrage par défaut** envoie le plan aux agents, indivisibles compris. *(ajout)* |
-| **Métré** | Quantités par pièce et par lot, plan de repérage, édition des lignes. |
+| **Plan** (avant Métré) | Charger un plan PDF (multi-pages) ou une image, **ou modéliser sans plan** sur une grille au mètre ; dessiner les pièces à la souris, calibrer l'échelle, régler chaque local. Panneaux repliables : en un clic, il ne reste que le plan. **⚡ Chiffrage par défaut** envoie le plan aux agents, indivisibles compris. *(v1.4)* |
+| **Métré** | Quantités par pièce et par lot, **détail du plan par local** (sol, murs, plafond, plinthes, ouvertures, utilités) avec retour direct sur le plan, plan de repérage, édition des lignes. |
 | **Chiffrage** | DQE par lot, décomposition, totaux HT / TVA / TTC, marge et frais. |
-| **Arbitrage** | Points de vigilance, variantes, écarts. |
-| **Planning** | Gantt, durées, jalons, charge. |
+| **Arbitrage** | Points de vigilance, variantes, écarts — chaque point mène à l'onglet où le régler. |
+| **Planning** | Tâches et jalons **éditables** : durée, nom, ajout, suppression, réordonnancement, Gantt recalculé. |
 | **Documents** | Dossier complet, DQE/DPGF, CCTP, synthèse — PDF et Excel. |
 | **Équipe** | Revue de projet par échelons (contrôle croisé). |
 | **Profil** | Identité, taux horaires, coefficients, TVA, mentions du devis. |
 | **Base** | Prix unitaires, gabarits d'ouvrages, sources. |
-| **Compétences** | 27 fiches métier : méthode, formules, checklists, ratios. *(ajout)* |
+| **Compétences** | 27 fiches métier : **tout appliquer / tout annuler**, cocher fiche par fiche, **plier ou déplier** chaque fiche (méthode, contrôles, ratios). *(v1.4)* |
 | **Audit** | Score de préparation, constats gradués, rapport Markdown/CSV. *(ajout)* |
 
 ## L'onglet Plan & métré, en trois minutes
@@ -245,6 +272,8 @@ python3 -m pytest tests -q            # 24 tests du moteur
 python3 tests/test_plan_metre_ui.py   # parcours navigateur du métré (Playwright)
 python3 tests/test_plan_metre_pdf.py  # PDF de plan, calibrage, 2 niveaux
 python3 tests/test_liaison.py         # plan actif, chiffrage par défaut, onglets liés
+python3 tests/test_ergonomie.py       # ordre des onglets, panneaux, plan vierge,
+                                      # planning éditable, compétences, audit → zone à corriger
 python3 scripts/generer_skills.py --verifier   # les SKILL.md sont-ils à jour ?
 ```
 

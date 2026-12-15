@@ -81,6 +81,7 @@ App.pipeline = (function () {
   }
 
   /* ---------------- arbitrage ---------------- */
+  /* chaque point d'arbitrage indique où aller le régler (onglet + cible) */
   function arbitrages(ctx) {
     const p = C().getProjet();
     const liste = [];
@@ -88,18 +89,18 @@ App.pipeline = (function () {
     const a = p.analyse || {};
     const vide = p;
 
-    if (!p.pieces.length) liste.push({ niveau: 'alerte', titre: 'Aucune pièce détectée', detail: 'Le plan n\'a pas permis de découper des pièces.', action: 'Vérifier l\'échelle ou charger un plan plus lisible' });
-    if ((a.ouvertures || []).length === 0) liste.push({ niveau: 'alerte', titre: 'Aucune ouverture détectée', detail: 'Portes et fenêtres non repérées : menuiseries approchées.', action: 'Vérifier le plan ou saisir les ouvertures' });
-    if (!p.ouvrages.length) liste.push({ niveau: 'alerte', titre: 'Aucun ouvrage produit', detail: 'Les agents n\'ont rien chiffré.', action: 'Relancer le pipeline' });
+    if (!p.pieces.length) liste.push({ niveau: 'alerte', titre: 'Aucune pièce détectée', detail: 'Le plan n\'a pas permis de découper des pièces.', action: 'Vérifier l\'échelle ou charger un plan plus lisible', onglet: 'planmetre', cible: '#pm-barre' });
+    if ((a.ouvertures || []).length === 0) liste.push({ niveau: 'alerte', titre: 'Aucune ouverture détectée', detail: 'Portes et fenêtres non repérées : menuiseries approchées.', action: 'Vérifier le plan ou saisir les ouvertures', onglet: 'planmetre', cible: '#pm-props' });
+    if (!p.ouvrages.length) liste.push({ niveau: 'alerte', titre: 'Aucun ouvrage produit', detail: 'Les agents n\'ont rien chiffré.', action: 'Relancer le pipeline', onglet: 'depot', cible: '#dp-lancer' });
 
     const lotsSansOuvrage = C().devisParLot().filter(n => n.total <= 0.0005);
-    if (lotsSansOuvrage.length > 3) liste.push({ niveau: 'info', titre: lotsSansOuvrage.length + ' lots sans ouvrage', detail: lotsSansOuvrage.map(n => n.lot.code + ' ' + n.lot.nom).join(', '), action: 'Vérifier le périmètre du projet' });
+    if (lotsSansOuvrage.length > 3) liste.push({ niveau: 'info', titre: lotsSansOuvrage.length + ' lots sans ouvrage', detail: lotsSansOuvrage.map(n => n.lot.code + ' ' + n.lot.nom).join(', '), action: 'Vérifier le périmètre du projet', onglet: 'devis', cible: '#tab-devis' });
 
     const marge = C().num(p.reglages.benefice, 0);
-    if (marge < 8) liste.push({ niveau: 'alerte', titre: 'Marge ' + C().fmt(marge, 1) + ' % < 8 %', detail: 'Bénéfice sur déboursé insuffisant.', action: 'Revoir le déboursé ou le prix de vente' });
-    if (Math.abs(T.mod - 1) > 0.001) liste.push({ niveau: 'info', titre: 'Modulation ' + C().fmt(T.mod, 2), detail: 'Coefficient appliqué au déboursé.', action: 'Arbitrer la modulation' });
-    if (!p.images.length) liste.push({ niveau: 'info', titre: 'Aucun plan joint', detail: 'Le métré repose sur le descriptif seul.', action: 'Charger un plan pour consolider' });
-    if (!liste.length) liste.push({ niveau: 'ok', titre: 'Aucun point bloquant', detail: 'Le dossier est prêt à être produit.', action: 'Exporter PDF + Excel' });
+    if (marge < 8) liste.push({ niveau: 'alerte', titre: 'Marge ' + C().fmt(marge, 1) + ' % < 8 %', detail: 'Bénéfice sur déboursé insuffisant.', action: 'Revoir le déboursé ou le prix de vente', onglet: 'devis', cible: '#dv-benef' });
+    if (Math.abs(T.mod - 1) > 0.001) liste.push({ niveau: 'info', titre: 'Modulation ' + C().fmt(T.mod, 2), detail: 'Coefficient appliqué au déboursé.', action: 'Arbitrer la modulation', onglet: 'devis', cible: '#dv-mod' });
+    if (!p.images.length) liste.push({ niveau: 'info', titre: 'Aucun plan joint', detail: 'Le métré repose sur le descriptif seul.', action: 'Charger un plan pour consolider', onglet: 'planmetre', cible: '#pm-barre' });
+    if (!liste.length) liste.push({ niveau: 'ok', titre: 'Aucun point bloquant', detail: 'Le dossier est prêt à être produit.', action: 'Exporter PDF + Excel', onglet: 'docs', cible: '#tab-docs' });
     return liste;
   }
 

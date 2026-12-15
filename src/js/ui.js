@@ -282,7 +282,7 @@ App.ui = (function () {
         <div class="carte-titre">Métré — pièces détectées</div>
         <p class="hint">${p.pieces.length} pièces · ${C().fmt(ctx.surfacePlancher, 1)} m² de plancher · ${C().fmt(ctx.mlMurs, 1)} ml de murs. Cliquez sur « Repérage » pour le plan.</p>
         <table class="table"><thead><tr><th>Pièce</th><th>Type</th><th>Surface (m²)</th><th>Périmètre (ml)</th></tr></thead><tbody>
-          ${p.pieces.map(x => `<tr><td><b>${ech(x.nom)}</b></td><td>${ech(libellePiece(x.type))}</td><td>${C().fmt(x.surface, 2)}</td><td>${C().fmt(x.perimetre, 2)}</td></tr>`).join('') || '<tr><td colspan="4">Aucune pièce.</td></tr>'}
+          ${p.pieces.map(x => `<tr data-piece="${ech(x.nom)}"><td><b>${ech(x.nom)}</b></td><td>${ech(libellePiece(x.type))}</td><td>${C().fmt(x.surface, 2)}</td><td>${C().fmt(x.perimetre, 2)}</td></tr>`).join('') || '<tr><td colspan="4">Aucune pièce.</td></tr>'}
         </tbody></table>
         <div class="rangée">
           <button class="btn" id="mt-reperage">🖼 Voir le plan de repérage</button>
@@ -290,6 +290,7 @@ App.ui = (function () {
         </div>
         <div id="mt-zone-canvas"></div>
       </div>
+      ${detailPlan()}
       <div class="carte">
         <div class="carte-titre">Quantités par lot</div>
         <table class="table"><thead><tr><th>Lot</th><th>Ouvrage</th><th>Désignation</th><th>Unité</th><th>Qté</th><th>PU HT</th><th>Total HT</th></tr></thead><tbody>
@@ -301,6 +302,13 @@ App.ui = (function () {
         <table class="table"><tbody>${syn.map(s => `<tr><td><b>${ech(s[0])}</b></td><td>${ech(s[1])}</td><td>${ech(s[2])}</td></tr>`).join('')}</tbody></table>
       </div>`;
 
+    zone.querySelectorAll('[data-plan-local]').forEach(b => {
+      b.onclick = () => {
+        if (App.planMetreUi && App.planMetreUi.selectionner) App.planMetreUi.selectionner('local', b.dataset.planLocal);
+        allerA('planmetre', { selecteur: '#pm-props' });
+      };
+    });
+    zone.querySelector('#mt-plan') && (zone.querySelector('#mt-plan').onclick = () => allerA('planmetre'));
     zone.querySelector('#mt-reperage').onclick = () => {
       const z = zone.querySelector('#mt-zone-canvas');
       z.innerHTML = '<canvas id="mt-canvas" class="depot-canvas"></canvas>';
@@ -317,6 +325,50 @@ App.ui = (function () {
     };
   }
 
+  /* Détail du métré calculé sur le plan actif : c'est le pont demandé entre
+     l'onglet Plan et l'onglet Métré (mêmes chiffres, deux lectures). */
+  function detailPlan() {
+    const M = App.planMetre;
+    if (!M || !M.planActif) return '';
+    const plan = M.planActif();
+    const ls = (M.locaux ? M.locaux() : []);
+    if (!plan || !ls.length) {
+      return `<div class="carte">
+        <div class="carte-titre">Détail du plan</div>
+        <p class="hint">Aucun plan actif. Dessinez ou modélisez un plan dans l'onglet <b>Plan</b> :
+        les surfaces, hauteurs et ouvertures y saisies remontent ici, puis au chiffrage.</p>
+        <div class="rangée"><button class="btn btn-petit" id="mt-plan">📐 Ouvrir l'onglet Plan</button></div>
+      </div>`;
+    }
+    const rows = ls.map(l => {
+      const q = M.quantites(l);
+      return `<tr data-plan-local-tr="${l.id}">
+        <td><b>${ech(l.nom)}</b></td>
+        <td>${esc2((M.TYPES[l.type] || {}).libelle || l.type)}</td>
+        <td>${C().fmt(q.surface, 2)}</td>
+        <td>${C().fmt(q.perimetre, 2)}</td>
+        <td>${C().fmt(q.murs, 2)}</td>
+        <td>${C().fmt(q.plafond, 2)}</td>
+        <td>${C().fmt(q.plinthes, 2)}</td>
+        <td>${q.ouvertures.portes + q.ouvertures.fenetres + q.ouvertures.baies}</td>
+        <td><button class="btn btn-petit" data-plan-local="${l.id}" title="Régler ce local dans l'onglet Plan">✎ Modifier</button></td>
+      </tr>`;
+    }).join('');
+    const T = M.totauxGlobaux ? M.totauxGlobaux() : { surface: 0, murs: 0, plafond: 0, plinthes: 0 };
+    return `<div class="carte" id="mt-detail-plan">
+      <div class="carte-titre">Détail du plan — ${ech(plan.nom)}</div>
+      <p class="hint">Plan actif · échelle ${M.pxM() > 0 ? C().fmt(M.pxM(), 2) + ' px/m' : 'non définie'} ·
+      ${ls.length} local(aux) · ${C().fmt(T.surface, 2)} m² de sol. Ce sont les mêmes quantités que l'onglet Plan.</p>
+      <table class="table"><thead><tr><th>Local</th><th>Usage</th><th>Sol m²</th><th>Périm. ml</th><th>Murs m²</th><th>Plafond m²</th><th>Plinthes ml</th><th>Ouv.</th><th></th></tr></thead>
+      <tbody>${rows}</tbody></table>
+      <div class="rangée"><button class="btn btn-petit" id="mt-plan">📐 Retour au plan</button></div>
+    </div>`;
+  }
+
+  function esc2(s) {
+    return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
   function lignesQuantites() {
     const L = [];
     const ajouter = (code, o, l) => {
@@ -329,6 +381,40 @@ App.ui = (function () {
       n.sous.forEach(s => s.ouvrages.forEach(o => o.lignes.forEach(l => ajouter(s.lot.code, o, l))));
     });
     return L.join('') || '<tr><td colspan="7">Aucun métré. Lancez le chiffrage.</td></tr>';
+  }
+
+  /* ---------------- navigation transversale ----------------
+     Permet à l'audit, aux compétences ou au plan d'envoyer l'utilisateur
+     directement sur la zone à corriger : onglet + élément surligné. */
+  function surligner(selecteur, opacite) {
+    const el = typeof selecteur === 'string' ? document.querySelector(selecteur) : selecteur;
+    if (!el) return false;
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    el.classList.add('surligne');
+    setTimeout(() => el.classList.remove('surligne'), 2800);
+    const champ = el.matches('input,select,textarea') ? el : el.querySelector('input,select,textarea');
+    if (champ && opacite !== false) { try { champ.focus({ preventScroll: true }); } catch (e) { /* ignoré */ } }
+    return true;
+  }
+
+  function allerA(nom, opts) {
+    opts = opts || {};
+    const etendus = { planmetre: 1, skills: 1, audit: 1 };
+    try {
+      if (etendus[nom] && App.onglets && App.onglets.activer) App.onglets.activer(nom);
+      else activerTab(nom);
+    } catch (e) { console.warn('Navigation impossible vers ' + nom, e); }
+    if (opts.ouvrir && App.skills && App.skills.ouvrir) {
+      try { App.skills.ouvrir(opts.ouvrir); } catch (e) { /* ignoré */ }
+    }
+    const cible = opts.selecteur || null;
+    if (!cible) return true;
+    const essais = [80, 320, 700];
+    essais.forEach((delai, i) => setTimeout(() => {
+      if (surligner(cible, opts.focus)) essais.forEach(t => clearTimeout(t));
+      else if (i === essais.length - 1) console.warn('Cible introuvable : ' + cible);
+    }, delai));
+    return true;
   }
 
   function libellePiece(t) {
@@ -363,7 +449,7 @@ App.ui = (function () {
       <div class="carte">
         <div class="carte-titre">Chiffrage par lot (DPGF)</div>
         ${C().devisParLot().map(n => `
-          <div class="devis-lot">
+          <div class="devis-lot" id="devis-lot-${n.lot.code}" data-lot="${n.lot.code}">
             <div class="devis-lot-tete"><span class="pastille" style="background:${n.lot.couleur}"></span>
               <b>${ech(n.lot.code)} — ${ech(n.lot.nom)}</b><span class="devis-lot-total">${C().fmt(n.total, 2)} €</span></div>
             <table class="table"><thead><tr><th>Ouvrage</th><th>Désignation</th><th>Unité</th><th>Qté</th><th>PU HT</th><th>Total HT</th></tr></thead><tbody>
@@ -408,6 +494,7 @@ App.ui = (function () {
             <div class="arb-titre">${a.niveau === 'ok' ? '✅' : a.niveau === 'alerte' ? '⚠️' : 'ℹ️'} ${ech(a.titre)}</div>
             <div class="arb-detail">${ech(a.detail)}</div>
             <div class="arb-action">→ ${ech(a.action)}</div>
+            ${a.niveau !== 'ok' ? `<div class="arb-aller"><button class="btn btn-petit" data-arb-onglet="${ech(a.onglet || 'devis')}" data-arb-cible="${ech(a.cible || '')}">Aller à la zone à régler →</button></div>` : ''}
           </div>`).join('')}</div>
       </div>
       <div class="carte">
@@ -421,6 +508,10 @@ App.ui = (function () {
         <div class="rangée"><button class="btn" id="ar-eq">▶ Lancer le groupe complet</button></div>
         <div id="ar-eq-zone"></div>
       </div>`;
+    zone.querySelectorAll('[data-arb-onglet]').forEach(b => {
+      b.onclick = () => allerA(b.dataset.arbOnglet || b.getAttribute('data-arb-onglet'),
+        { selecteur: b.getAttribute('data-arb-cible') || null });
+    });
     zone.querySelector('#ar-eq').onclick = () => {
       App.equipe.produireTous();
       zone.querySelector('#ar-eq-zone').innerHTML = App.equipe.historique().slice(0, 8).map(x =>
@@ -462,5 +553,5 @@ App.ui = (function () {
     activerTab('depot');
   }
 
-  return { init, activerTab, rafraichir, toast, renderDepot, renderMetre, renderDevis, renderArbitrage, majHeader };
+  return { init, activerTab, rafraichir, toast, allerA, surligner, renderDepot, renderMetre, renderDevis, renderArbitrage, majHeader };
 })();

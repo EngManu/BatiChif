@@ -26,6 +26,38 @@ App.audit = (function () {
   let filtre = '';
 
   /* ---------------- collecte ---------------- */
+  /* ---------------- où corriger ? ----------------
+     Chaque constat porte sa destination : onglet + sélecteur CSS de la zone
+     (champ de saisie quand il existe). Un clic dans l'audit y emmène
+     directement, avec surlignage. */
+  const CIBLES = {
+    'Prix':        { onglet: 'base',      cible: '#base-corps' },
+    'Quantités':   { onglet: 'planmetre', cible: '#pm-bas' },
+    'Arithmétique':{ onglet: 'devis',     cible: '#dv-mod' },
+    'Fiscalité':   { onglet: 'devis',     cible: '#dv-tva' },
+    'Marge':       { onglet: 'devis',     cible: '#dv-benef' },
+    'Cohérence':   { onglet: 'planmetre', cible: '#pm-bas' },
+    'Complétude':  { onglet: 'devis',     cible: '#tab-devis .devis-lot' },
+    'Marché':      { onglet: 'docs',      cible: '#tab-docs' },
+    'Planning':    { onglet: 'planning',  cible: '#pl-debut' },
+    'Compétence':  { onglet: 'skills',    cible: '#tab-skills' },
+    'Général':     { onglet: 'depot',     cible: '#dp-nom' }
+  };
+
+  function cibleDe(x) {
+    const base = CIBLES[x.categorie] || CIBLES['Général'];
+    /* quelques cas plus précis que la catégorie */
+    if (x.lot && (x.categorie === 'Prix' || x.categorie === 'Complétude')) {
+      return { onglet: 'devis', cible: '#devis-lot-' + x.lot };
+    }
+    if (x.id === 'vide' || x.id === 'surface') return { onglet: 'planmetre', cible: '#pm-barre' };
+    if (x.id === 'planning-duree' || x.id === 'planning-fin') return { onglet: 'planning', cible: '#pl-add' };
+    if (x.id === 'skills-a-traiter' || x.id === 'skills-vide' || x.id === 'skills-peu') {
+      return { onglet: 'skills', cible: '#tab-skills' };
+    }
+    return base;
+  }
+
   function constat(o) {
     return {
       id: o.id,
@@ -485,7 +517,9 @@ App.audit = (function () {
             <div class="audit-groupe">
               <div class="carte-sous">${ech(g.nom)}${g.lot ? ' · lot ' + ech(g.lot) : ''}</div>
               ${g.items.map(pt => `<div class="audit-pt audit-i-${pt.gravite}">
-                <b>${pt.gravite}</b> ${ech(pt.point)}${pt.ref ? `<em>${ech(pt.ref)}</em>` : ''}</div>`).join('')}
+                <b>${pt.gravite}</b> ${ech(pt.point)}${pt.ref ? `<em>${ech(pt.ref)}</em>` : ''}
+                <button class="btn btn-petit" data-pt-skill="${ech(g.id || '')}" title="Ouvrir la compétence et cocher ce point">Traiter →</button>
+              </div>`).join('')}
             </div>`).join('')}
         </details>`;
       })()}
@@ -499,6 +533,9 @@ App.audit = (function () {
               ${x.constat ? `<div class="audit-detail">${ech(x.constat)}</div>` : ''}
               ${x.action ? `<div class="audit-action">→ ${ech(x.action)}</div>` : ''}
               <div class="audit-meta">${ech(x.categorie)}${x.ref ? ' · ' + ech(x.ref) : ''}</div>
+              <div class="audit-aller">
+                <button class="btn btn-petit btn-grand" data-corriger="${ech(x.id)}">Corriger →</button>
+              </div>
             </div>
           </div>`).join('')}
       </div>` : `<div class="carte arb arb-ok"><div class="arb-titre">Aucun constat sur ce filtre</div>
@@ -507,6 +544,22 @@ App.audit = (function () {
 
     zone.querySelectorAll('[data-grav]').forEach(b => {
       b.onclick = () => { filtre = (filtre === b.dataset.grav) ? '' : b.dataset.grav; rendre(); };
+    });
+    zone.querySelectorAll('[data-corriger]').forEach(b => {
+      b.onclick = () => {
+        const x = (dernier || []).find(z => z.id === b.dataset.corriger);
+        if (!x) return;
+        const c = cibleDe(x);
+        if (App.ui && App.ui.allerA) App.ui.allerA(c.onglet, { selecteur: c.cible });
+        else if (App.onglets) App.onglets.activer(c.onglet);
+      };
+    });
+    zone.querySelectorAll('[data-pt-skill]').forEach(b => {
+      b.onclick = () => {
+        const id = b.dataset.ptSkill;
+        if (App.skills && App.skills.ouvrir && id) App.skills.ouvrir(id);
+        if (App.ui && App.ui.allerA) App.ui.allerA('skills', { selecteur: id ? '#sk-card-' + id : '#tab-skills' });
+      };
     });
     zone.querySelector('#au-relancer').onclick = () => { filtre = ''; rendre(); App.ui.toast('Audit relancé : ' + score(dernier) + '/100'); };
     zone.querySelector('#au-md').onclick = () => {
@@ -519,5 +572,5 @@ App.audit = (function () {
     };
   }
 
-  return { lancer, points, score, mention, compte, rapportMarkdown, rapportCSV, rendre };
+  return { lancer, points, score, mention, compte, rapportMarkdown, rapportCSV, rendre, cibleDe, CIBLES };
 })();

@@ -36,6 +36,7 @@ verifier-ui: build
 	$(PYTHON) tests/test_plan_metre_ui.py
 	$(PYTHON) tests/test_plan_metre_pdf.py
 	$(PYTHON) tests/test_liaison.py
+	$(PYTHON) tests/test_ergonomie.py
 
 clean:
 	find . -name '__pycache__' -type d -prune -exec rm -rf {} +

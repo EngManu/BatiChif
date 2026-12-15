@@ -168,6 +168,31 @@ En l'absence de plan dessiné, seuls les indivisibles calculables sur les pièce
 (plinthes, chauffage) sont vérifiés — et un plan chargé mais vide **bloque** le
 chiffrage au lieu de chiffrer autre chose.
 
+## Navigation transversale (v1.4)
+
+`App.ui.allerA(onglet, { selecteur, ouvrir })` est le seul chemin pour « envoyer »
+l'utilisateur quelque part : il active l'onglet (y compris les onglets étendus
+`planmetre`, `skills`, `audit`), ouvre éventuellement une fiche de compétence,
+puis **surligne** la cible (`.surligne`, 2,8 s) et donne le focus au premier champ.
+
+| Appelant | Usage |
+| --- | --- |
+| `audit.js` | `cibleDe(constat)` mappe catégorie → `{ onglet, cible }` ; les points de contrôle passent par `App.skills.ouvrir(id)` |
+| `pipeline.js` | chaque arbitrage porte `onglet` + `cible` |
+| `plan-metre-ui.js` | « → Voir dans Métré » (`#mt-detail-plan`) |
+| `ui.js` (Métré) | « ✎ Modifier » → `App.planMetreUi.selectionner('local', id)` |
+
+Côté Plan, `ui.panneaux = { gauche, droite, bas }` pilote les classes
+`pm-sans-gauche`, `pm-sans-droite`, `pm-cache` ; `creerPlanVierge({largeur, hauteur,
+pxm, nom})` fabrique un fond de plan vierge (grille au mètre, `echelleDirecte`,
+`definirPlanActif`) — le reste de la chaîne ne change pas : ce plan vierge est un
+plan actif comme un autre, donc chiffré comme un autre.
+
+Côté Planning, l'API est `taches()`, `majDuree()`, `renommer()`, `ajouter({nom, lot,
+duree, jalon})`, `supprimer()`, `deplacer(id, ±1)`, `recaler()` (décalages
+séquentiels), `formule()`, `dateFin()`. Les jalons ont `duree = 0` et
+`jalon = true`.
+
 ## Les compétences comme contrat
 
 Une fiche `src/data/competences/*.json` :

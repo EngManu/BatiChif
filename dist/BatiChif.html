@@ -576,6 +576,86 @@ tr:has(.doc-input:focus) td { background: #f0f9ff; }
 .pm-journal { margin: 0; padding-left: 18px; font-size: 12.5px; color: var(--encre-douce); }
 .pm-journal li { margin: 3px 0; }
 
+/* ============================================================
+   v1.4 — Plan allégé, panneaux repliables, navigation transversale
+   ============================================================ */
+
+/* --- onglet Plan : on masque les panneaux pour ne garder que le plan --- */
+.pm-corps.pm-sans-gauche { grid-template-columns: minmax(0, 1fr) 300px; }
+.pm-corps.pm-sans-gauche .pm-gauche { display: none; }
+.pm-corps.pm-sans-droite { grid-template-columns: 248px minmax(0, 1fr); }
+.pm-corps.pm-sans-droite .pm-droite { display: none; }
+.pm-corps.pm-sans-gauche.pm-sans-droite { grid-template-columns: minmax(0, 1fr); }
+.pm-bas.pm-cache { display: none; }
+.pm-vue { display: inline-flex; gap: 4px; align-items: center; }
+.pm-bascule.on { background: #0891b2; border-color: #0891b2; color: #fff; }
+
+/* --- blocs pliables (propriétés, paramètres) --- */
+.pm-acc { border: 1px solid var(--bord); border-radius: 10px; margin: 6px 0; padding: 0 8px 6px; }
+.pm-acc > summary, .pm-acc-sec > summary {
+  cursor: pointer; font-weight: 600; font-size: 12.5px; color: #0f172a;
+  padding: 7px 2px; list-style: none; display: flex; align-items: center; gap: 6px;
+}
+.pm-acc > summary::-webkit-details-marker, .pm-acc-sec > summary::-webkit-details-marker { display: none; }
+.pm-acc > summary::before, .pm-acc-sec > summary::before { content: '▸'; color: #0891b2; font-size: 11px; }
+.pm-acc[open] > summary::before, .pm-acc-sec[open] > summary::before { content: '▾'; }
+.pm-acc-sec { border-top: 1px solid var(--bord); padding: 4px 2px 8px; }
+.pm-acc-sec:first-of-type { border-top: 0; }
+.pm-sec-titre { font-size: 13px; }
+.pm-tab-pont { width: 100%; border-collapse: collapse; font-size: 12px; }
+.pm-tab-pont td { padding: 3px 2px; border-bottom: 1px dashed var(--bord); }
+.pm-tab-pont td:last-child { text-align: right; white-space: nowrap; }
+.pm-pont { background: #f8fbfd; }
+
+/* --- fenêtre de paramètres plus compacte --- */
+.pm-modale-boite.pm-modale-compact { width: min(620px, 92vw); }
+.pm-modale-boite { max-height: 84vh; }
+.pm-modale-boite .pm-modale-corps { padding: 10px 14px 6px; }
+
+/* --- surlignage de la zone à corriger (audit, compétences, plan) --- */
+.surligne {
+  outline: 3px solid #f59e0b !important; outline-offset: 2px;
+  border-radius: 8px; animation: surligne-pulse 1.2s ease-in-out 2;
+  background-color: #fffbeb !important;
+}
+@keyframes surligne-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0); }
+  50% { box-shadow: 0 0 0 6px rgba(245, 158, 11, .35); }
+}
+
+/* --- planning éditable --- */
+.pl-table td { vertical-align: middle; }
+.pl-nom-champ { width: 100%; min-width: 180px; border: 1px solid transparent; background: transparent; padding: 3px 4px; }
+.pl-nom-champ:hover, .pl-nom-champ:focus { border-color: var(--bord); background: #fff; }
+.pl-duree-champ { width: 64px; text-align: right; }
+.pl-actions { white-space: nowrap; }
+.pl-actions .btn { padding: 2px 6px; }
+.pl-jalon td { background: #fef9c3; }
+.gantt-jalon .gantt-barre { border-radius: 2px; }
+.gantt-diamant span { font-size: 9px; }
+
+/* --- compétences : sélection et pliage --- */
+.sk-case { display: flex; align-items: center; padding-right: 4px; }
+.sk-case input { width: 18px; height: 18px; cursor: pointer; }
+.sk-pli {
+  background: none; border: 0; padding: 0; cursor: pointer; display: flex; align-items: center; gap: 6px;
+  font-size: 14px; font-weight: 600; color: #0f172a; text-align: left;
+}
+.sk-pli:hover .sk-nom { text-decoration: underline; }
+.sk-fleche { color: #0891b2; font-size: 12px; width: 12px; }
+.sk-avance, .sk-replie { font-size: 11.5px; color: #64748b; padding: 4px 2px 2px; }
+
+/* --- audit / arbitrage : boutons d'action --- */
+.audit-aller { margin-top: 6px; }
+.audit-pt .btn { margin-left: 8px; padding: 1px 7px; font-size: 11px; }
+.arb-aller { margin-top: 6px; }
+
+/* barre du plan plus légère : boutons compacts, deux rangées maximum */
+.pm-barre { gap: 6px; padding: 7px 9px; }
+.pm-barre .btn-petit { padding: 4px 8px; font-size: 12px; }
+.pm-barre .pm-aide { flex-basis: 100%; font-size: 11.5px; color: var(--encre-douce); }
+.pm-barre #pm-defaut { font-weight: 600; }
+
 </style>
 
 
@@ -589,7 +669,7 @@ tr:has(.doc-input:focus) td { background: #f0f9ff; }
     </div>
 
     <nav id="onglets">
-      <button class="tab-btn actif" data-tab="depot">📐 Dépôt</button>
+      <button class="tab-btn actif" data-tab="depot">📥 Dépôt</button>
       <button class="tab-btn" data-tab="metre">📏 Métré</button>
       <button class="tab-btn" data-tab="devis">💶 Chiffrage</button>
       <button class="tab-btn" data-tab="arbitrage">⚖️ Arbitrage</button>
@@ -3434,6 +3514,7 @@ App.pipeline = (function () {
   }
 
   /* ---------------- arbitrage ---------------- */
+  /* chaque point d'arbitrage indique où aller le régler (onglet + cible) */
   function arbitrages(ctx) {
     const p = C().getProjet();
     const liste = [];
@@ -3441,18 +3522,18 @@ App.pipeline = (function () {
     const a = p.analyse || {};
     const vide = p;
 
-    if (!p.pieces.length) liste.push({ niveau: 'alerte', titre: 'Aucune pièce détectée', detail: 'Le plan n\'a pas permis de découper des pièces.', action: 'Vérifier l\'échelle ou charger un plan plus lisible' });
-    if ((a.ouvertures || []).length === 0) liste.push({ niveau: 'alerte', titre: 'Aucune ouverture détectée', detail: 'Portes et fenêtres non repérées : menuiseries approchées.', action: 'Vérifier le plan ou saisir les ouvertures' });
-    if (!p.ouvrages.length) liste.push({ niveau: 'alerte', titre: 'Aucun ouvrage produit', detail: 'Les agents n\'ont rien chiffré.', action: 'Relancer le pipeline' });
+    if (!p.pieces.length) liste.push({ niveau: 'alerte', titre: 'Aucune pièce détectée', detail: 'Le plan n\'a pas permis de découper des pièces.', action: 'Vérifier l\'échelle ou charger un plan plus lisible', onglet: 'planmetre', cible: '#pm-barre' });
+    if ((a.ouvertures || []).length === 0) liste.push({ niveau: 'alerte', titre: 'Aucune ouverture détectée', detail: 'Portes et fenêtres non repérées : menuiseries approchées.', action: 'Vérifier le plan ou saisir les ouvertures', onglet: 'planmetre', cible: '#pm-props' });
+    if (!p.ouvrages.length) liste.push({ niveau: 'alerte', titre: 'Aucun ouvrage produit', detail: 'Les agents n\'ont rien chiffré.', action: 'Relancer le pipeline', onglet: 'depot', cible: '#dp-lancer' });
 
     const lotsSansOuvrage = C().devisParLot().filter(n => n.total <= 0.0005);
-    if (lotsSansOuvrage.length > 3) liste.push({ niveau: 'info', titre: lotsSansOuvrage.length + ' lots sans ouvrage', detail: lotsSansOuvrage.map(n => n.lot.code + ' ' + n.lot.nom).join(', '), action: 'Vérifier le périmètre du projet' });
+    if (lotsSansOuvrage.length > 3) liste.push({ niveau: 'info', titre: lotsSansOuvrage.length + ' lots sans ouvrage', detail: lotsSansOuvrage.map(n => n.lot.code + ' ' + n.lot.nom).join(', '), action: 'Vérifier le périmètre du projet', onglet: 'devis', cible: '#tab-devis' });
 
     const marge = C().num(p.reglages.benefice, 0);
-    if (marge < 8) liste.push({ niveau: 'alerte', titre: 'Marge ' + C().fmt(marge, 1) + ' % < 8 %', detail: 'Bénéfice sur déboursé insuffisant.', action: 'Revoir le déboursé ou le prix de vente' });
-    if (Math.abs(T.mod - 1) > 0.001) liste.push({ niveau: 'info', titre: 'Modulation ' + C().fmt(T.mod, 2), detail: 'Coefficient appliqué au déboursé.', action: 'Arbitrer la modulation' });
-    if (!p.images.length) liste.push({ niveau: 'info', titre: 'Aucun plan joint', detail: 'Le métré repose sur le descriptif seul.', action: 'Charger un plan pour consolider' });
-    if (!liste.length) liste.push({ niveau: 'ok', titre: 'Aucun point bloquant', detail: 'Le dossier est prêt à être produit.', action: 'Exporter PDF + Excel' });
+    if (marge < 8) liste.push({ niveau: 'alerte', titre: 'Marge ' + C().fmt(marge, 1) + ' % < 8 %', detail: 'Bénéfice sur déboursé insuffisant.', action: 'Revoir le déboursé ou le prix de vente', onglet: 'devis', cible: '#dv-benef' });
+    if (Math.abs(T.mod - 1) > 0.001) liste.push({ niveau: 'info', titre: 'Modulation ' + C().fmt(T.mod, 2), detail: 'Coefficient appliqué au déboursé.', action: 'Arbitrer la modulation', onglet: 'devis', cible: '#dv-mod' });
+    if (!p.images.length) liste.push({ niveau: 'info', titre: 'Aucun plan joint', detail: 'Le métré repose sur le descriptif seul.', action: 'Charger un plan pour consolider', onglet: 'planmetre', cible: '#pm-barre' });
+    if (!liste.length) liste.push({ niveau: 'ok', titre: 'Aucun point bloquant', detail: 'Le dossier est prêt à être produit.', action: 'Exporter PDF + Excel', onglet: 'docs', cible: '#tab-docs' });
     return liste;
   }
 
@@ -3622,7 +3703,11 @@ App.pipeline = (function () {
 /* ===== js/planning.js ===== */
 /* ============================================================
    BatiChif v6 — planning de travaux (Gantt)
-   Généré depuis les ouvrages chiffrés et les cadences.
+
+   Le planning est généré depuis les ouvrages chiffrés et les cadences, puis
+   reste éditable : durée de chaque tâche, ajout de tâche ou de jalon,
+   réordonnancement, suppression. Les décalages sont recalculés à chaque
+   modification (tâches enchaînées) et le tout est sauvegardé avec le projet.
    ============================================================ */
 window.App = window.App || {};
 
@@ -3630,7 +3715,8 @@ App.planning = (function () {
   'use strict';
 
   const C = () => App.core;
-  const ech = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  const ech = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const num = (v, d) => { const n = parseFloat(v); return isFinite(n) ? n : (d == null ? 0 : d); };
 
   function dureeOuvrage(o) {
     if (o.duree) return o.duree;
@@ -3642,37 +3728,126 @@ App.planning = (function () {
     return Math.max(1, Math.ceil(d / 8));
   }
 
+  function taches() {
+    const p = C().getProjet();
+    if (!p.planning) p.planning = { debut: new Date().toISOString().slice(0, 10), taches: [] };
+    if (!Array.isArray(p.planning.taches)) p.planning.taches = [];
+    return p.planning.taches;
+  }
+
+  /* les tâches s'enchaînent : on recalcule les décalages après chaque édition */
+  function recaler() {
+    let curseur = 0;
+    taches().forEach(t => {
+      t.debut = curseur;
+      t.duree = Math.max(0, Math.round(num(t.duree, 0)));
+      curseur += t.duree;
+    });
+    C().sauver();
+    return taches();
+  }
+
   function generer() {
     const p = C().getProjet();
-    const taches = [];
+    const liste = [];
     let curseur = 0;
     C().devisParLot().forEach(n => {
       n.ouvrages.forEach(o => {
         const duree = dureeOuvrage(o);
-        taches.push({ id: o.id, nom: o.designation, lot: n.lot, phase: n.lot.id, debut: curseur, duree: duree });
+        liste.push({ id: o.id, nom: o.designation, lot: n.lot, phase: n.lot.id, debut: curseur, duree: duree, origine: 'agents' });
         curseur += duree;
       });
       n.sous.forEach(s => s.ouvrages.forEach(o => {
         const duree = dureeOuvrage(o);
-        taches.push({ id: o.id, nom: o.designation, lot: s.lot, phase: s.lot.id, debut: curseur, duree: duree });
+        liste.push({ id: o.id, nom: o.designation, lot: s.lot, phase: s.lot.id, debut: curseur, duree: duree, origine: 'agents' });
         curseur += duree;
       }));
     });
-    p.planning.taches = taches;
+    p.planning.taches = liste;
     C().sauver();
-    return taches;
+    return liste;
   }
 
+  /* ---------------- édition ---------------- */
+  function majDuree(id, duree) {
+    const t = taches().find(x => x.id === id);
+    if (!t) return false;
+    t.duree = Math.max(0, Math.round(num(duree, 0)));
+    recaler();
+    return true;
+  }
+
+  function renommer(id, nom) {
+    const t = taches().find(x => x.id === id);
+    if (!t) return false;
+    t.nom = String(nom || t.nom);
+    C().sauver();
+    return true;
+  }
+
+  function ajouter(opts) {
+    opts = opts || {};
+    const p = C().getProjet();
+    const liste = taches();
+    const jalon = !!opts.jalon;
+    const lotCode = String(opts.lot || '').trim();
+    const lot = (p.lots || []).find(l => l.code === lotCode) || (p.lots || [])[0] || null;
+    const t = {
+      id: 't-' + (C().uid ? C().uid() : Date.now() + '-' + Math.floor(Math.random() * 1e4)),
+      nom: opts.nom || (jalon ? 'Jalon' : 'Nouvelle tâche'),
+      lot: lot,
+      phase: lot ? lot.id : null,
+      debut: 0,
+      duree: jalon ? 0 : Math.max(1, Math.round(num(opts.duree, 5))),
+      jalon: jalon,
+      origine: 'manuel'
+    };
+    if (opts.position === 'debut') liste.unshift(t);
+    else if (opts.position === 'fin' || !opts.position) liste.push(t);
+    else {
+      const i = liste.findIndex(x => x.id === opts.position);
+      if (i >= 0) liste.splice(i + 1, 0, t); else liste.push(t);
+    }
+    recaler();
+    return t;
+  }
+
+  function supprimer(id) {
+    const p = C().getProjet();
+    const avant = taches().length;
+    p.planning.taches = taches().filter(x => x.id !== id);
+    recaler();
+    return p.planning.taches.length < avant;
+  }
+
+  function deplacer(id, sens) {
+    const liste = taches();
+    const i = liste.findIndex(x => x.id === id);
+    const j = i + (sens < 0 ? -1 : 1);
+    if (i < 0 || j < 0 || j >= liste.length) return false;
+    const tampon = liste[i];
+    liste[i] = liste[j];
+    liste[j] = tampon;
+    recaler();
+    return true;
+  }
+
+  function formule() {
+    return taches().reduce((s, t) => s + num(t.duree, 0), 0);
+  }
+
+  /* ---------------- export ---------------- */
   function exporterCSV() {
     const p = C().getProjet();
     const L = [];
-    L.push(['Tâche', 'Lot', 'Début', 'Fin', 'Durée (j)', 'Prédécesseur'].join(';'));
-    p.planning.taches.forEach(t => {
+    L.push(['Tâche', 'Type', 'Lot', 'Début', 'Fin', 'Durée (j)', 'Origine'].join(';'));
+    taches().forEach(t => {
       const d = new Date(p.planning.debut + 'T00:00:00Z');
       d.setUTCDate(d.getUTCDate() + (t.debut || 0));
       const f = new Date(p.planning.debut + 'T00:00:00Z');
       f.setUTCDate(f.getUTCDate() + (t.debut || 0) + t.duree);
-      L.push([`"${t.nom.replace(/"/g, '""')}"`, ech(t.lot ? t.lot.code : ''), d.toISOString().slice(0, 10), f.toISOString().slice(0, 10), t.duree, '-'].join(';'));
+      L.push([`"${String(t.nom).replace(/"/g, '""')}"`, t.jalon ? 'Jalon' : 'Tâche', t.lot ? t.lot.code : '',
+        d.toISOString().slice(0, 10), f.toISOString().slice(0, 10), t.duree, t.origine || 'agents'].join(';'));
     });
     C().telecharger('planning-' + p.nom.replace(/[^\w\-]+/g, '_') + '.csv', L.join('\r\n'), 'text/csv;charset=utf-8');
   }
@@ -3681,54 +3856,131 @@ App.planning = (function () {
   function ganttHTML(opts) {
     opts = opts || {};
     const p = C().getProjet();
-    const taches = p.planning.taches || [];
-    const total = taches.reduce((s, t) => s + t.duree, 0) || 1;
+    const liste = taches();
+    const total = liste.reduce((s, t) => s + num(t.duree, 0), 0) || 1;
     const debut = new Date((p.planning.debut || new Date().toISOString().slice(0, 10)) + 'T00:00:00Z');
     const compact = !!opts.compact;
-    return taches.map(t => {
-      const gauche = (t.debut / total) * 100;
-      const largeur = Math.max(1.2, (t.duree / total) * 100);
+    return liste.map(t => {
+      const gauche = ((t.debut || 0) / total) * 100;
+      const largeur = t.jalon ? 0.6 : Math.max(1.2, (num(t.duree, 0) / total) * 100);
       const d1 = new Date(debut); d1.setUTCDate(d1.getUTCDate() + (t.debut || 0));
-      const d2 = new Date(debut); d2.setUTCDate(d2.getUTCDate() + (t.debut || 0) + t.duree);
+      const d2 = new Date(debut); d2.setUTCDate(d2.getUTCDate() + (t.debut || 0) + num(t.duree, 0));
       const couleur = (t.lot && t.lot.couleur) ? t.lot.couleur : '#0891b2';
       const lotCode = (t.lot && t.lot.code) ? t.lot.code : '';
-      return `<div class="gantt-ligne${compact ? ' gantt-compact' : ''}">
-        <div class="gantt-nom">${ech(t.nom)}${compact ? '' : `<span class="gantt-lot">${ech(lotCode)}</span>`}</div>
-        <div class="gantt-piste"><div class="gantt-barre" style="left:${gauche}%;width:${largeur}%;background:${couleur}">
-          <span>${t.duree} j</span></div></div>
+      return `<div class="gantt-ligne${compact ? ' gantt-compact' : ''}${t.jalon ? ' gantt-jalon' : ''}">
+        <div class="gantt-nom">${t.jalon ? '◆ ' : ''}${ech(t.nom)}${compact ? '' : `<span class="gantt-lot">${ech(lotCode)}</span>`}</div>
+        <div class="gantt-piste"><div class="gantt-barre${t.jalon ? ' gantt-diamant' : ''}" style="left:${gauche}%;width:${largeur}%;background:${couleur}">
+          <span>${t.jalon ? 'jalon' : t.duree + ' j'}</span></div></div>
         <div class="gantt-date">${d1.toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' })} → ${d2.toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' })}</div>
       </div>`;
     }).join('');
   }
 
+  function dateFin() {
+    const p = C().getProjet();
+    const d = new Date((p.planning.debut || new Date().toISOString().slice(0, 10)) + 'T00:00:00Z');
+    d.setUTCDate(d.getUTCDate() + formule());
+    return d.toISOString().slice(0, 10);
+  }
+
+  /* ---------------- rendu de l'onglet ---------------- */
   function rendre() {
     const zone = document.getElementById('tab-planning');
     if (!zone) return;
     const p = C().getProjet();
-    if (!p.planning.taches.length) generer();
-    const taches = p.planning.taches;
-    const total = taches.reduce((s, t) => s + t.duree, 0) || 1;
+    if (!Array.isArray(p.planning.taches) || !p.planning.taches.length) generer();
+    const liste = taches();
+    const total = formule();
+    const nbJalons = liste.filter(t => t.jalon).length;
+    const lots = (p.lots || []).map(l => `<option value="${ech(l.code)}">${ech(l.code)} — ${ech(l.nom)}</option>`).join('');
 
     zone.innerHTML = `
       <div class="carte">
         <div class="carte-titre">Planning de travaux</div>
-        <p class="hint">${taches.length} tâches · ${total} jours · début le ${ech(p.planning.debut)}. Durées issues des cadences du recueil de prix.</p>
+        <p class="hint">${liste.length} ligne(s) · ${total} jours ouvrés · ${nbJalons} jalon(s) · début le ${ech(p.planning.debut)} ·
+        fin prévue le ${ech(dateFin())}. Les durées sont modifiables directement dans le tableau ; « Régénérer »
+        recalcule tout depuis les cadences du recueil de prix (les lignes ajoutées à la main sont perdues).</p>
         <div class="rangée">
           <label>Date de début<input type="date" id="pl-debut" value="${ech(p.planning.debut)}"></label>
-          <button class="btn" id="pl-regen">↻ Régénérer</button>
-          <button class="btn btn-gris" id="pl-csv">📋 Export CSV</button>
+          <label>Ajouter<input id="pl-nom" placeholder="Nom de la tâche ou du jalon" style="min-width:240px"></label>
+          <label>Lot<select id="pl-lot">${lots}</select></label>
+          <label>Durée (j)<input type="number" id="pl-duree" min="1" step="1" value="5" style="max-width:90px"></label>
+          <button class="btn btn-grand btn-petit" id="pl-add">＋ Tâche</button>
+          <button class="btn btn-petit" id="pl-jalon">◆ Jalon</button>
+          <button class="btn btn-petit" id="pl-regen">↻ Régénérer</button>
+          <button class="btn btn-gris btn-petit" id="pl-csv">📋 Export CSV</button>
         </div>
       </div>
+
       <div class="carte">
+        <div class="carte-titre">Tâches et durées</div>
+        <table class="table pl-table">
+          <thead><tr><th>#</th><th>Tâche</th><th>Type</th><th>Lot</th><th>Durée (j)</th><th>Début</th><th>Fin</th><th></th></tr></thead>
+          <tbody>
+            ${liste.map((t, i) => {
+              const d = new Date(p.planning.debut + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + (t.debut || 0));
+              const f = new Date(p.planning.debut + 'T00:00:00Z'); f.setUTCDate(f.getUTCDate() + (t.debut || 0) + num(t.duree, 0));
+              return `<tr data-tache="${t.id}" class="${t.jalon ? 'pl-jalon' : ''}">
+                <td>${i + 1}</td>
+                <td><input class="pl-nom-champ" data-nom="${t.id}" value="${ech(t.nom)}"></td>
+                <td>${t.jalon ? '◆ jalon' : 'tâche'}</td>
+                <td>${ech(t.lot ? t.lot.code : '—')}</td>
+                <td><input type="number" min="0" step="1" class="pl-duree-champ" data-duree="${t.id}" value="${num(t.duree, 0)}"></td>
+                <td>${d.toLocaleDateString('fr-FR')}</td>
+                <td>${f.toLocaleDateString('fr-FR')}</td>
+                <td class="pl-actions">
+                  <button class="btn btn-petit" data-monte="${t.id}" title="Monter">↑</button>
+                  <button class="btn btn-petit" data-descend="${t.id}" title="Descendre">↓</button>
+                  <button class="btn btn-petit btn-gris" data-suppr="${t.id}" title="Supprimer">✕</button>
+                </td>
+              </tr>`;
+            }).join('') || '<tr><td colspan="8">Aucune tâche : lancez le chiffrage, puis régénérez le planning.</td></tr>'}
+          </tbody>
+        </table>
+        <div class="hint">Un jalon a une durée de 0 jour : il marque une échéance (démarrage, réception, levée de réserves…).</div>
+      </div>
+
+      <div class="carte">
+        <div class="carte-titre">Diagramme</div>
         <div class="gantt">${ganttHTML()}</div>
       </div>`;
 
-    zone.querySelector('#pl-debut').onchange = (e) => { p.planning.debut = e.target.value; C().sauver(); rendre(); };
-    zone.querySelector('#pl-regen').onclick = () => { generer(); rendre(); App.ui.toast && App.ui.toast('Planning régénéré'); };
-    zone.querySelector('#pl-csv').onclick = () => exporterCSV();
+    const $ = (s) => zone.querySelector(s);
+    $('#pl-debut').onchange = (e) => { p.planning.debut = e.target.value; C().sauver(); rendre(); };
+    $('#pl-regen').onclick = () => { generer(); rendre(); App.ui.toast && App.ui.toast('Planning régénéré depuis les cadences'); };
+    $('#pl-csv').onclick = () => exporterCSV();
+    const ajouterDepuisChamps = (jalon) => {
+      const nom = $('#pl-nom').value.trim();
+      const lot = $('#pl-lot').value;
+      const duree = num($('#pl-duree').value, 5);
+      const t = ajouter({ nom: nom || (jalon ? 'Jalon' : 'Nouvelle tâche'), lot: lot, duree: duree, jalon: jalon });
+      rendre();
+      App.ui.toast && App.ui.toast((jalon ? 'Jalon « ' : 'Tâche « ') + t.nom + ' » ajouté(e)');
+    };
+    $('#pl-add').onclick = () => ajouterDepuisChamps(false);
+    $('#pl-jalon').onclick = () => ajouterDepuisChamps(true);
+
+    zone.querySelectorAll('[data-duree]').forEach(ch => {
+      ch.onchange = () => {
+        majDuree(ch.dataset.duree, ch.value);
+        rendre();
+        App.ui.toast && App.ui.toast('Durée mise à jour : planning recalculé');
+      };
+    });
+    zone.querySelectorAll('[data-nom]').forEach(ch => {
+      ch.onchange = () => { renommer(ch.dataset.nom, ch.value); App.ui.majHeader && App.ui.majHeader(); };
+    });
+    zone.querySelectorAll('[data-monte]').forEach(b => { b.onclick = () => { deplacer(b.dataset.monte, -1); rendre(); }; });
+    zone.querySelectorAll('[data-descend]').forEach(b => { b.onclick = () => { deplacer(b.dataset.descend, 1); rendre(); }; });
+    zone.querySelectorAll('[data-suppr]').forEach(b => {
+      b.onclick = () => { supprimer(b.dataset.suppr); rendre(); App.ui.toast && App.ui.toast('Ligne supprimée'); };
+    });
   }
 
-  return { rendre, generer, exporterCSV, dureeOuvrage, ganttHTML };
+  return {
+    rendre, generer, exporterCSV, dureeOuvrage, ganttHTML,
+    taches, recaler, majDuree, renommer, ajouter, supprimer, deplacer, formule, dateFin
+  };
 })();
 </script>
 <script>
@@ -4507,6 +4759,7 @@ App.skills = (function () {
   'use strict';
 
   const C = () => App.core;
+  const vue = { ouverts: {}, toutOuvert: false };
 
   /* Rempli par build.py depuis src/data/competences/*.json */
   const COMPETENCES = [{"id":"metre-plans","nom":"Métré sur plans (images, PDF, DWG)","famille":"Études & métré","icone":"📏","lots":["01","02","03","04","05","06","07","08","09"],"resume":"Extrait les quantités d'un plan : surfaces, linéaires, hauteurs, nombres d'ouvertures, avec la formule et la source de chaque quantité.","quand":["Un plan (image, PDF, export DWG/IFC) est disponible et les quantités doivent être produites ou vérifiées","Un devis existant doit être contrôlé sur ses quantités avant signature","Il faut justifier chaque quantité devant un maître d'ouvrage ou un économiste"],"methode":["Établir l'échelle : cote connue du plan / distance mesurée à l'écran, en m par pixel ; noter l'échelle (1/50, 1/100) et la date du plan","Vérifier la cohérence d'échelle sur deux cotes indépendantes (horizontal et vertical) : un écart > 2 % invalide la lecture","Délimiter l'emprise, repérer les murs porteurs, les voiles, les trumeaux, les gaines","Compter les ouvertures par type (portes intérieures, portes extérieures, fenêtres, baies) et relever leurs dimensions tableau","Découper en pièces et nommer chaque pièce (séjour, chambre 1…) ; les surfaces servent de base aux lots 07 et 10","Calculer les grandeurs dérivées (surface de mur nette, surface de dalle, volume de béton, linéaire de fondation) avec leur formule","Consigner pour chaque quantité : valeur, unité, formule, pièce d'origine, référence du plan ; toute quantité sans formule est refusée","Recouper avec un ratio de contrôle (surface habitable, ratio mur/sol) et signaler les écarts > 10 %"],"formules":[{"nom":"Surface de mur brute","expression":"L × H","note":"L = linéaire de mur, H = hauteur sous plafond + épaisseur de dalle"},{"nom":"Surface de mur nette","expression":"L × H − Σ(ouvertures)","note":"déduire baies et portes, pas les passages < 1,00 m²"},{"nom":"Volume de béton d'un voile","expression":"L × H × e","note":"e = épaisseur du voile, ≥ 0,15 m en porteur"},{"nom":"Surface de coffrage de mur","expression":"2 × L × H","note":"un seul côté si le mur est coulé contre terre ou un voile mitoyen"},{"nom":"Linéaire de fondation","expression":"Σ longueurs d'axes porteurs","note":"majorer de 5 % pour les abouts et recoupes"},{"nom":"Volume de terrassement en rigole","expression":"L × l × h","note":"l = largeur de semelle + 0,30 m de surlargeur de travail"},{"nom":"Ratio de contrôle","expression":"Σ surfaces de murs / surface au sol","note":"maison individuelle : 2,2 à 3,0"}],"controles":[{"point":"Chaque quantité porte une formule et une référence de plan","gravite":"bloquant","ref":"NF P 03-001 / bonnes pratiques métré"},{"point":"Échelle vérifiée sur deux cotes indépendantes (écart ≤ 2 %)","gravite":"bloquant","ref":"méthode métré"},{"point":"Surface habitable ≥ surface des pièces relevées","gravite":"majeur","ref":"cohérence interne"},{"point":"Nombre d'ouvertures identique au tableau des menuiseries","gravite":"majeur","ref":"DTU 36.5"},{"point":"Hauteur sous plafond unique par niveau ou justifiée","gravite":"mineur","ref":"cohérence interne"},{"point":"Aucune quantité négative ni nulle sur un ouvrage prévu","gravite":"majeur","ref":"contrôle DQE"}],"erreurs":["Mesurer sur un plan non à jour (indice de révision non vérifié)","Oublier de déduire les baies ou, à l'inverse, déduire les passages non munis de menuiserie","Confondre surface de plancher, surface habitable et emprise au sol","Prendre la hauteur sous plafond au lieu de la hauteur sous dalle pour les murs"],"questions":["Quel est l'indice du plan et sa date ?","Les hauteurs sont-elles sous plafond ou sous dalle ?","Les gaines et trémies sont-elles déjà réservées ?","Faut-il métrer les existants à déposer (rénovation) ?"],"livrables":["Tableau de métré par pièce et par lot","Plan de repérage coté","Note d'hypothèses de métré"],"ratios":[{"poste":"Surface de murs / surface au sol — maison","valeur":"2,2 – 3,0","unite":"m²/m²"},{"poste":"Linéaire de cloison / m² habitable","valeur":"1,0 – 1,4","unite":"ml/m²"},{"poste":"Surface de menuiseries / m² habitable","valeur":"0,12 – 0,18","unite":"m²/m²"}]},{"id":"chiffrage-dqe","nom":"Chiffrage et DQE (décomposition du prix)","famille":"Études & métré","icone":"💶","lots":["00","01","02","03","04","05","06","07","08","09","10"],"resume":"Construit un devis quantitatif estimatif défendable : déboursé sec, frais généraux, bénéfice, aléas, TVA, avec la traçabilité de chaque prix.","quand":["Il faut produire un devis ou un DQE à partir d'un métré","Un prix doit être justifié ou comparé à un ratio","Il faut décider d'une marge sans perdre l'affaire"],"methode":["Classer les ouvrages par lot normalisé (00 à 10) et par unité (m², ml, m³, U, forfait, h)","Chiffrer le déboursé sec : fournitures + main-d'œuvre (heures × taux horaire chargé) + matériel + sous-traitance","Ajouter les frais généraux du chantier (installation, conduite, protections, nettoyage) puis les frais généraux de structure","Appliquer le bénéfice et provisionner les aléas ; ne jamais noyer un aléa dans un prix unitaire sans le dire","Appliquer la TVA du taux applicable et vérifier le total HT / TVA / TTC par addition indépendante","Contrôler le prix au m² ou au ml contre les ratios de référence et expliquer tout écart > 15 %","Renseigner la révision de prix, la durée de validité de l'offre et les conditions de règlement"],"formules":[{"nom":"Déboursé sec","expression":"DS = Σ fournitures + Σ MO + Σ matériel + Σ ST","note":"MO = heures × taux horaire chargé"},{"nom":"Prix de vente HT","expression":"PV = DS × (1 + FG) × (1 + bénéfice) × (1 + aléas)","note":"multiplication en cascade, pas une addition de pourcentages"},{"nom":"Marge sur prix de vente","expression":"marge = (PV − DS) / PV","note":"distincte du coefficient d'entreprise PV / DS"},{"nom":"TVA","expression":"TTC = HT × (1 + taux)","note":"20 % neuf, 10 % travaux d'amélioration > 2 ans, 5,5 % rénovation énergétique sous conditions"},{"nom":"Prix au m²","expression":"PV HT / surface traitée","note":"surface de plancher pour un bâtiment, surface d'ouvrage pour un lot"},{"nom":"Coût horaire d'un poste","expression":"coût annuel chargé / heures productives","note":"heures productives ≈ 1 500 à 1 600 h/an"}],"controles":[{"point":"Total HT = Σ des lignes, recalculé indépendamment","gravite":"bloquant","ref":"contrôle arithmétique"},{"point":"Aucun prix unitaire à zéro sur un ouvrage quantifié","gravite":"bloquant","ref":"contrôle DQE"},{"point":"Taux de TVA homogène avec la nature des travaux","gravite":"bloquant","ref":"CGI art. 279-0 bis"},{"point":"Frais généraux et bénéfice explicites, non fondus dans les PU","gravite":"majeur","ref":"pratique économiste"},{"point":"Écart au ratio de référence ≤ 15 % ou justifié","gravite":"majeur","ref":"retour d'expérience"},{"point":"Validité de l'offre et révision de prix mentionnées","gravite":"majeur","ref":"NF P 03-001"}],"erreurs":["Additionner les pourcentages au lieu de les composer en cascade","Oublier les frais d'installation de chantier dans les petits lots","Chiffrer au forfait sans décomposition : impossible à négocier puis à suivre","Confondre marge et coefficient, ce qui double le prix ou écrase la marge"],"questions":["Quel est le taux de TVA applicable au chantier (neuf, amélioration, rénovation énergétique) ?","Quelle durée de validité pour l'offre ?","La révision de prix est-elle indexée et sur quel index (BT01, TP01) ?","Quel est le taux de frais généraux de l'entreprise ?"],"livrables":["DQE détaillé par lot","Fiche de prix unitaire (décomposition)","Récapitulatif HT / TVA / TTC"],"ratios":[{"poste":"Maison individuelle — coût travaux","valeur":"1 400 – 2 600","unite":"€/m²"},{"poste":"Frais généraux chantier","valeur":"6 – 12","unite":"% du DS"},{"poste":"Aléas selon avancement de l'étude","valeur":"3 – 10","unite":"% du DS"}]},{"id":"dpgf-marche","nom":"DPGF, BPU et pièces de marché","famille":"Études & métré","icone":"📋","lots":["00"],"resume":"Met en forme les pièces écrites d'un marché : DPGF, BPU, décomposition du prix global et forfaitaire, cadre de mémoire technique.","quand":["Réponse à un appel d'offres public ou privé","Le maître d'ouvrage impose un cadre de DPGF","Il faut produire un bordereau de prix unitaires réutilisable"],"methode":["Reprendre strictement la structure imposée par le DCE (numérotation, unités, libellés) — ne jamais renommer une ligne","Renseigner prix unitaires HT et totaux, laisser vides les lignes non chiffrées plutôt que de mettre 0","Vérifier que chaque ligne du BPU est utilisable : désignation, unité, prix, et conditions d'application","Pour un marché à forfait, produire la décomposition du prix global : lots, ouvrages, quantités, PU, total","Contrôler la somme des lots = montant de l'offre, et que les options/variantes sont chiffrées à part","Joindre les sous-détails de prix demandés et la liste des prix nouveaux"],"formules":[{"nom":"Total d'une ligne","expression":"qté × PU HT","note":"arrondi au centime, pas au millier"},{"nom":"Montant de l'offre","expression":"Σ totaux de lots + options retenues","note":"hors variantes non demandées"},{"nom":"Prix moyen pondéré","expression":"Σ(qté × PU) / Σ qté","note":"utile pour comparer deux BPU"}],"controles":[{"point":"Structure et unités conformes au cadre du DCE","gravite":"bloquant","ref":"Code de la commande publique R2112-6"},{"point":"Somme des lignes = montant de l'offre","gravite":"bloquant","ref":"contrôle arithmétique"},{"point":"Aucune ligne modifiée, ajoutée ou supprimée sans réserve écrite","gravite":"bloquant","ref":"règlement de consultation"},{"point":"Variantes et options chiffrées séparément","gravite":"majeur","ref":"CCP R2151-1"},{"point":"Prix unitaires cohérents avec le BPU de l'entreprise","gravite":"mineur","ref":"cohérence interne"}],"erreurs":["Ajouter une ligne « divers » non prévue au cadre","Laisser un prix à 0 au lieu de ne rien indiquer : l'offre devient ambiguë","Oublier de chiffrer une option demandée, ce qui rend l'offre irrégulière"],"questions":["Quel cadre de DPGF est imposé et sous quel format (XLSX, PDF) ?","Les variantes sont-elles autorisées, exigées, interdites ?","Un sous-détail de prix est-il demandé pour certaines lignes ?"],"livrables":["DPGF rempli","BPU de l'entreprise","Sous-détails de prix","Liste des prix nouveaux"],"ratios":[{"poste":"Taux de TVA marché public de travaux","valeur":"20","unite":"%"},{"poste":"Retenue de garantie","valeur":"5","unite":"% du marché"}]},{"id":"ao-dce-analyse","nom":"Analyse d'appel d'offres (DCE)","famille":"Études & métré","icone":"📑","lots":["00"],"resume":"Lit un dossier de consultation : repère les exigences, les risques, les pièces à produire, et prépare une décision go / no-go argumentée.","quand":["Un DCE est reçu et il faut décider de répondre","Il faut constituer la liste des pièces et le rétroplanning de réponse","Il faut identifier les clauses qui coûtent cher (pénalités, garanties, délais)"],"methode":["Inventorier les pièces du DCE et vérifier qu'elles sont complètes (RC, CCAP, CCTP, DPGF, plans, addenda)","Relever les critères de jugement et leur pondération : ils dictent l'effort de mémoire technique","Extraire les exigences contraignantes : délai, pénalités, garanties, retenue, révision, assurances, qualifications","Identifier les aléas techniques et les zones d'ombre du CCTP, puis décider : question écrite, hypothèse chiffrée, ou réserve","Construire le rétroplanning de réponse avec les dates de questions, de remise et de validité","Chiffrer puis décider go / no-go sur trois axes : capacité, marge, risque"],"formules":[{"nom":"Note pondérée d'une offre","expression":"Σ (note critère × poids)","note":"vérifier la formule exacte du RC"},{"nom":"Coût d'une pénalité","expression":"montant marché × taux × jours de retard","note":"plafonner au montant annoncé au CCAP"},{"nom":"Marge prévisionnelle après pénalités","expression":"marge − pénalités attendues","note":"décision go / no-go"}],"controles":[{"point":"Toutes les pièces de la liste de bordereau sont fournies","gravite":"bloquant","ref":"règlement de consultation"},{"point":"Addenda pris en compte et datés","gravite":"bloquant","ref":"RC"},{"point":"Qualifications et assurances exigées détenues","gravite":"bloquant","ref":"CCAP"},{"point":"Pénalités, plafond et retenue de garantie quantifiés","gravite":"majeur","ref":"CCAP"},{"point":"Rétroplanning compatible avec la date limite de remise","gravite":"majeur","ref":"organisation interne"}],"erreurs":["Répondre sans avoir lu le CCAP (pénalités et révision y sont)","Négliger la pondération des critères et sous-investir le mémoire technique","Découvrir une exigence de qualification après la remise"],"questions":["Quelle est la date limite et l'heure exacte de remise ?","Quels critères et pondérations ?","Y a-t-il des variantes, options ou tranches conditionnelles ?","Quelles qualifications et assurances sont exigées ?"],"livrables":["Fiche de synthèse du DCE","Matrice de conformité","Rétroplanning de réponse","Note go / no-go"],"ratios":[{"poste":"Effort de réponse à un AO public","valeur":"3 – 15","unite":"jours-homme"},{"poste":"Délai type de remise","valeur":"20 – 40","unite":"jours"}]},{"id":"variantes-arbitrage","nom":"Arbitrage technique et variantes","famille":"Études & métré","icone":"⚖️","lots":["00","03","04","06","07"],"resume":"Compare des solutions techniques ou des variantes sur le coût global, le délai, la performance et le risque, puis documente le choix.","quand":["Deux solutions techniques sont possibles (ex. voile béton vs ossature bois)","Une variante peut faire gagner de la marge sans dégrader le résultat","Le maître d'ouvrage demande une comparaison argumentée"],"methode":["Formuler les options de façon comparable : même périmètre, mêmes performances, même niveau de finition","Chiffrer chaque option en coût de travaux puis en coût global (exploitation, entretien, durée de vie, énergie)","Évaluer l'impact planning (durée, criticité sur le chemin critique) et le besoin en compétences internes","Noter le risque : technicité, dépendance fournisseur, conformité, aléa réglementaire","Présenter une matrice pondérée avec les pondérations annoncées avant les résultats","Conclure par une recommandation, une réserve et la condition de validité du choix"],"formules":[{"nom":"Coût global","expression":"travaux + exploitation × n + entretien × n − valeur résiduelle","note":"n = horizon d'étude en années"},{"nom":"Score pondéré","expression":"Σ (note / 5 × poids) / Σ poids × 100","note":"poids définis avant notation"},{"nom":"Delta marge","expression":"marge variante − marge base","note":"en € et en points"}],"controles":[{"point":"Périmètres comparés strictement identiques","gravite":"bloquant","ref":"méthode comparaison"},{"point":"Performances (thermique, acoustique, sécurité) au moins équivalentes","gravite":"majeur","ref":"RE 2020 / DTU concernés"},{"point":"Impact planning chiffré en jours","gravite":"majeur","ref":"planning"},{"point":"Conformité au CCTP ou procédure de variante respectée","gravite":"bloquant","ref":"CCP / CCAP"}],"erreurs":["Comparer une option finie à une option brute","Oublier le coût de l'entretien ou des reprises de finition","Choisir une variante non autorisée par le marché"],"questions":["Quelles pondérations pour coût, délai, risque, performance ?","La variante est-elle autorisée, et sous quelle forme la présenter ?","Quel horizon pour le coût global ?"],"livrables":["Matrice de comparaison","Note d'arbitrage","Chiffrage des variantes"],"ratios":[{"poste":"Surcoût ossature bois vs maçonnerie","valeur":"5 – 15","unite":"%"},{"poste":"Gain de délai préfabrication","valeur":"15 – 30","unite":"% du gros œuvre"}]},{"id":"terrassements","nom":"Terrassements et mouvements de terres","famille":"Gros œuvre","icone":"🚜","lots":["01"],"resume":"Calcule les déblais, remblais, évacuations et la classification des terres, en intégrant foisonnement et réemploi sur site.","quand":["Ouverture de fouilles, plateforme, sous-sol ou nivellement","Il faut chiffrer l'évacuation des terres et les apports","Un réemploi sur site est possible et doit être arbitré"],"methode":["Établir le profil en long et les coupes types ; identifier les cotes de terrain naturel et du projet","Classer les terres (végétale, sableuse, argileuse, rocheuse, polluée) : le prix au m³ varie du simple au quadruple","Calculer déblais en place, puis appliquer le foisonnement pour le transport et le stockage","Distinguer terre végétale à stocker pour les espaces verts, terres réutilisables en remblai, terres évacuées","Prendre en compte la surlargeur de travail, les pentes de talus, le compactage (foisonnement résiduel après compactage ≈ 10 à 15 %)","Chiffrer le transport : distance, tonnage, nombre de rotations, coût de mise en décharge ou de la filière de valorisation"],"formules":[{"nom":"Volume en fouille","expression":"L × l × h","note":"h = profondeur de fouille, inclure le béton de propreté"},{"nom":"Talus en excavation","expression":"1/1 en terrain courant, 3/2 en terrain instable","note":"chaque mètre de hauteur élargit la fouille de h × fruit"},{"nom":"Volume foisonné","expression":"V × (1 + f)","note":"f ≈ 0,25 terre ordinaire, 0,35 argile, 0,50 roche"},{"nom":"Remblai compacté","expression":"V déblai × 0,85 à 0,90","note":"le compactage réduit le volume ; apport si insuffisant"},{"nom":"Tonnage à évacuer","expression":"V foisonné × densité","note":"densité 1,6 à 2,0 t/m³ selon le sol"}],"controles":[{"point":"Classification des terres documentée (étude géotechnique G2)","gravite":"bloquant","ref":"NF P 94-500"},{"point":"Foisonnement et compactage appliqués séparément","gravite":"majeur","ref":"méthode terrassement"},{"point":"Filière d'évacuation et distance identifiées","gravite":"majeur","ref":"devis"},{"point":"Terre végétale stockée sur site si espaces verts prévus","gravite":"mineur","ref":"bonne pratique"},{"point":"Sécurité des fouilles : blindage si h > 1,30 m","gravite":"bloquant","ref":"Code du travail R4534-51"}],"erreurs":["Oublier la surlargeur de travail autour des semelles","Chiffrer le remblai au volume de déblai sans appliquer le compactage","Ignorer une terre polluée : surcoût de filière majeur","Négliger les accès et la portance pour les engins"],"questions":["Une étude géotechnique est-elle disponible ?","Où vont les terres et à quelle distance ?","Le réemploi sur site est-il autorisé ?","Existe-t-il des réseaux enterrés (DT/DICT) ?"],"livrables":["Tableau déblais / remblais / évacuation","Plan de terrassement","Note de filière terres"],"ratios":[{"poste":"Déblai en masse","valeur":"8 – 35","unite":"€/m³"},{"poste":"Évacuation en décharge","valeur":"20 – 60","unite":"€/m³"},{"poste":"Terre végétale","valeur":"25 – 45","unite":"€/m³"}]},{"id":"fondations-dtu13","nom":"Fondations superficielles (DTU 13.1 et 13.3)","famille":"Gros œuvre","icone":"🧱","lots":["02"],"resume":"Dimensionne et chiffre semelles filantes, radier, longrines et dallages : géométrie, béton, coffrage, armatures, béton de propreté.","quand":["Création de fondations neuves","Extension ou surélévation avec reprise en sous-œuvre","Vérification d'un dimensionnement proposé"],"methode":["Partir du rapport géotechnique : portance, tassements, profondeur d'assise hors gel (0,50 à 0,80 m selon région)","Choisir le type : semelle filante sous mur, semelle isolée sous poteau, radier si sol faible ou sous-sol enterré","Dimensionner la largeur de semelle : B ≥ charge linéique / portance, avec un minimum de 0,40 m","Prévoir le béton de propreté (5 cm, dosé 150 kg/m³) et la surlargeur de fouille de 0,30 m","Calculer armatures : ratio minimal, enrobage 3 cm, recouvrements ; ne jamais chiffrer au forfait sans plan de ferraillage","Prévoir longrines, amorces, passages de réseaux et joints de rupture"],"formules":[{"nom":"Largeur de semelle","expression":"B = N / (σ × 1 m)","note":"N charge linéaire kN/ml, σ portance kN/m², minimum 0,40 m"},{"nom":"Volume de béton de semelle","expression":"L × B × h","note":"h hauteur de semelle, 0,25 à 0,40 m courant"},{"nom":"Coffrage de semelle","expression":"2 × L × h","note":"souvent inutile si le sol tient : chiffrer en coffrage bois ou en talutage"},{"nom":"Section d'acier","expression":"As ≈ 0,0013 × b × h (minimum)","note":"à remplacer par le calcul BA réel"},{"nom":"Béton de propreté","expression":"(B + 0,10) × (L + 0,10) × 0,05","note":"débord de 5 cm de chaque côté"}],"controles":[{"point":"Profondeur d'assise ≥ hors gel et ≥ terrain remanié","gravite":"bloquant","ref":"DTU 13.1 §3"},{"point":"Largeur de semelle ≥ 0,40 m et compatible avec la portance","gravite":"bloquant","ref":"DTU 13.1"},{"point":"Béton de propreté prévu sous toutes les fondations","gravite":"majeur","ref":"DTU 13.1"},{"point":"Enrobage des aciers ≥ 3 cm en fondation","gravite":"bloquant","ref":"DTU 21 / NF EN 1992"},{"point":"Joints de rupture prévus entre bâtiments accolés","gravite":"majeur","ref":"DTU 13.1"},{"point":"Béton C25/30 minimum en fondation","gravite":"majeur","ref":"NF EN 206/CN"}],"erreurs":["Asseoir une semelle sur remblai non compacté","Oublier les surlargeurs de fouille dans le métré","Chiffrer le ferraillage au forfait sans plan","Négliger les passages de réseaux sous longrines"],"questions":["Quelle portance et quelle profondeur hors gel ?","Y a-t-il un sous-sol ou un vide sanitaire ?","Existe-t-il un plan de ferraillage ou faut-il le produire ?","Quelles attentes pour les réseaux (fourreaux) ?"],"livrables":["Plan de fondations","Note de calcul simplifiée","Quantitatif béton / acier / coffrage"],"ratios":[{"poste":"Semelle filante BA","valeur":"110 – 220","unite":"€/ml"},{"poste":"Radier BA 20 cm","valeur":"90 – 160","unite":"€/m²"},{"poste":"Acier HA en fondation","valeur":"60 – 110","unite":"kg/m³ de béton"}]},{"id":"beton-arme-dtu21","nom":"Structures en béton armé (DTU 21, Eurocode 2)","famille":"Gros œuvre","icone":"🏗️","lots":["03"],"resume":"Chiffre voiles, poteaux, poutres et planchers béton : coffrage, béton, acier, étaiement, avec les contrôles de conformité essentiels.","quand":["Voiles banchés, poteaux, poutres, planchers coulés en place","Préfabrication partielle envisagée","Contrôle d'un quantitatif de structure"],"methode":["Lister les éléments porteurs avec dimensions, hauteurs et niveaux","Calculer coffrage, béton et acier séparément (trois postes de prix très différents)","Estimer le ratio d'acier par élément (voile 60–100 kg/m³, poteau 100–160, poutre 120–200, plancher 80–130)","Chiffrer l'étaiement et les reprises de charge pour les planchers coulés en place","Intégrer les sujétions : réservations, trémies, incorporations, joints de dilatation, cure du béton","Vérifier classe d'exposition (XC1 logement, XC4 extérieur, XS1 bord de mer) et enrobage associé"],"formules":[{"nom":"Volume de béton d'un voile","expression":"L × H × e","note":"déduire les ouvertures > 0,50 m²"},{"nom":"Coffrage de voile","expression":"2 × L × H","note":"1 côté si banché contre paroi existante"},{"nom":"Volume de plancher","expression":"S × e","note":"e = 0,15 à 0,25 m, majorer 5 % pour la flèche"},{"nom":"Quantité d'acier","expression":"V béton × ratio kg/m³","note":"affiner avec le plan de ferraillage"},{"nom":"Poids d'une barre HA","expression":"(d²/162) kg/m","note":"d en mm : HA12 = 0,888 kg/m"},{"nom":"Étaiement","expression":"m² de plancher × nombre de niveaux étayés","note":"postes et filets de sécurité"}],"controles":[{"point":"Classe de béton et classe d'exposition définies","gravite":"bloquant","ref":"NF EN 206/CN, Eurocode 2"},{"point":"Enrobage conforme à la classe d'exposition","gravite":"bloquant","ref":"Eurocode 2 §4.4"},{"point":"Coffrage et étaiement quantifiés séparément du béton","gravite":"majeur","ref":"décomposition de prix"},{"point":"Ouvertures et réservations déduites ou reconstituées","gravite":"majeur","ref":"cohérence métré"},{"point":"Joints de dilatation et de retrait prévus","gravite":"majeur","ref":"DTU 21"},{"point":"Cure du béton prévue au CCTP","gravite":"mineur","ref":"DTU 21"}],"erreurs":["Chiffrer le béton sans le coffrage, qui coûte souvent plus cher","Oublier l'étaiement des planchers coulés en place","Utiliser un ratio d'acier unique pour tous les éléments","Ne pas déduire les trémies, puis les compter deux fois"],"questions":["Quel plan de ferraillage et quel bureau d'études ?","Quelles classes d'exposition par élément ?","Béton prêt à l'emploi ou chantier ?","Quelles cadences de décoffrage attendues ?"],"livrables":["Quantitatif structure","Plan de coffrage","Note d'hypothèses béton / acier"],"ratios":[{"poste":"Voile BA 20 cm","valeur":"160 – 260","unite":"€/m²"},{"poste":"Plancher BA 20 cm","valeur":"120 – 200","unite":"€/m²"},{"poste":"Béton C25/30 pompé","valeur":"130 – 190","unite":"€/m³"}]},{"id":"maconnerie-dtu20","nom":"Maçonnerie de petits éléments (DTU 20.1)","famille":"Gros œuvre","icone":"🧱","lots":["03.1"],"resume":"Chiffre murs en blocs béton, briques ou pierre : blocs, mortier, linteaux, chaînages, enduits d'accrochage et heures de pose.","quand":["Murs porteurs ou de remplissage en petits éléments","Cloisons maçonnées","Rénovation avec reprises ponctuelles"],"methode":["Distinguer murs porteurs (blocs pleins, B40) et non porteurs (blocs creux, B20)","Compter les blocs au m² selon le format : 20×20×50 ≈ 12,5 U/m² ; 20×25×50 ≈ 10 U/m²","Prévoir mortier (≈ 0,02 m³/m² en blocs creux), chaînages horizontaux et verticaux, linteaux au-dessus des baies","Chiffrer les heures de pose selon l'épaisseur et le type de bloc (cadences 0,8 à 1,6 h/m²)","Intégrer échafaudage, approvisionnement en étage, protections et évacuation des gravois","Vérifier le chainage périphérique et les renforts de baies"],"formules":[{"nom":"Nombre de blocs","expression":"S mur / (L bloc × H bloc) × 1,05","note":"5 % de casse et de coupes"},{"nom":"Volume de mortier","expression":"S mur × 0,015 à 0,025 m³/m²","note":"selon le type de bloc"},{"nom":"Linéaire de chaînage","expression":"Σ périmètres + Σ verticales de baie","note":"chaînage tous les 1,50 m maxi de hauteur libre"},{"nom":"Linteau","expression":"largeur de baie + 2 × 0,20 m","note":"appui minimal 20 cm"},{"nom":"Heures de pose","expression":"S mur × cadence","note":"cadence 0,8 h/m² (B40) à 1,6 h/m² (brique)"}],"controles":[{"point":"Blocs conformes à l'usage porteur ou non porteur","gravite":"bloquant","ref":"DTU 20.1"},{"point":"Linteaux et chaînages prévus pour chaque baie","gravite":"bloquant","ref":"DTU 20.1 §8"},{"point":"Échafaudage chiffré pour toute maçonnerie en hauteur","gravite":"majeur","ref":"Code du travail R4323"},{"point":"Joint de dilatation tous les 25 m environ","gravite":"majeur","ref":"DTU 20.1"},{"point":"Casse et coupes intégrées (≥ 5 %)","gravite":"mineur","ref":"bonne pratique chiffrage"}],"erreurs":["Compter les blocs au m² sans majoration de casse","Oublier les linteaux et les chaînages dans le quantitatif","Négliger le coût d'approvisionnement en étage","Chiffrer un enduit d'accrochage séparé alors qu'il est inclus dans l'enduit"],"questions":["Quel type et quel format de bloc ?","Quelle est la résistance attendue (B20, B40) ?","Maçonnerie portante ou de remplissage ?","Quelle finition : enduit, parement, bardage ?"],"livrables":["Quantitatif maçonnerie","Plan de calepinage des baies","Liste des linteaux"],"ratios":[{"poste":"Mur en blocs béton 20 cm","valeur":"90 – 160","unite":"€/m²"},{"poste":"Cloison 10 cm","valeur":"55 – 95","unite":"€/m²"},{"poste":"Linteau préfabriqué","valeur":"45 – 90","unite":"€/ml"}]},{"id":"dallages-planchers","nom":"Dallages, chapes et planchers","famille":"Gros œuvre","icone":"▩","lots":["03.2","07"],"resume":"Chiffre dallages sur terre-plein, planchers préfabriqués et chapes : épaisseurs, treillis, isolant, ravoirage, planéité.","quand":["Dalle sur terre-plein ou plancher hourdis","Chape fluide, chape sèche ou chape ciment","Reprise de planéité avant revêtement"],"methode":["Distinguer dallage porté, dallage sur terre-plein et plancher préfabriqué : les prix et les postes diffèrent","Chiffrer film polyane, hérisson, isolant, treillis, béton, cure, joint de retrait","Vérifier la classe de planéité exigée par le revêtement (P3 pour carrelage, P4 pour souple)","Prévoir les joints de retrait et de dilatation, et les seuils","Intégrer les réservations, les passages de gaines et les relevés en périphérie"],"formules":[{"nom":"Volume de dalle","expression":"S × e","note":"e = 0,10 à 0,20 m selon usage"},{"nom":"Treillis","expression":"S × 1,10","note":"10 % de recouvrements"},{"nom":"Chape fluide","expression":"S × e (ép. 4 à 7 cm)","note":"consommation ≈ 20 kg/m²/cm"},{"nom":"Isolant sous dallage","expression":"S × 1,05","note":"R requis RE 2020 selon zone et usage"},{"nom":"Joints de retrait","expression":"surface / 40 m² environ","note":"tous les 5 à 6 m"}],"controles":[{"point":"Épaisseur et classe de béton adaptées à l'usage","gravite":"majeur","ref":"DTU 13.3 / DTU 26.2"},{"point":"Film polyane et hérisson prévus sur terre-plein","gravite":"majeur","ref":"DTU 13.3"},{"point":"Planéité compatible avec le revêtement","gravite":"bloquant","ref":"DTU 52.1 / 26.2"},{"point":"Joints de retrait dimensionnés","gravite":"majeur","ref":"DTU 13.3"},{"point":"Résistance thermique de l'isolant vérifiée","gravite":"majeur","ref":"RE 2020"}],"erreurs":["Oublier le polyane et le hérisson","Chiffrer la chape sans la préparation de support","Ignorer la planéité exigée par le carreau grande format"],"questions":["Dalle portée ou sur terre-plein ?","Quelle planéité et quel revêtement final ?","Quel niveau d'isolation et quel R ?","Chauffage au sol intégré ?"],"livrables":["Coupe de dallage","Quantitatif chape / dalle","Note de planéité"],"ratios":[{"poste":"Dallage béton 12 cm sur terre-plein","valeur":"55 – 95","unite":"€/m²"},{"poste":"Chape ciment 5 cm","valeur":"28 – 45","unite":"€/m²"},{"poste":"Chape fluide 5 cm","valeur":"32 – 55","unite":"€/m²"}]},{"id":"charpente-couverture","nom":"Charpente et couverture (DTU 31.1 / 31.2 / 40.1)","famille":"Enveloppe","icone":"🏠","lots":["04"],"resume":"Chiffre charpente bois et couverture : surfaces de rampant, pureaux, faîtages, écrans, isolation et heures de pose.","quand":["Toiture neuve en tuile, ardoise ou bac acier","Réfection de couverture ou de charpente","Vérification d'un quantitatif de toiture"],"methode":["Calculer la surface de rampant à partir des pentes réelles (ne jamais utiliser la surface projetée)","Lister la charpente : fermes, pannes, chevrons, voliges, contreventements, selon la portée et l'entraxe","Chiffrer la couverture : tuiles ou ardoises (+ 5 % de casse), liteaux, écran de sous-toiture, faîtage, rives, closoirs, noues","Prévoir zinguerie : gouttières, descentes, chéneaux, avec le développement et les fixations","Intégrer les sujétions : cheminée, fenêtres de toit, sorties de toiture, échafaudage et garde-corps","Vérifier la ventilation de la toiture et la compatibilité isolation / écran"],"formules":[{"nom":"Surface de rampant","expression":"S projetée / cos(pente)","note":"pente 30° → facteur 1,155 ; 45° → 1,414"},{"nom":"Longueur de rampant","expression":"largeur du versant / cos(pente)","note":"pour le calcul des chevrons et de la volige"},{"nom":"Nombre de tuiles","expression":"S rampant × nb au m² (11 à 22)","note":"dépend du modèle, majorer 5 %"},{"nom":"Liteaux","expression":"S rampant / entraxe × 1,05","note":"entraxe 0,32 à 0,45 m"},{"nom":"Développement de gouttière","expression":"longueur d'égout + 2 × abouts","note":"descentes tous les 10 à 15 m"}],"controles":[{"point":"Pente conforme au DTU et au matériau","gravite":"bloquant","ref":"DTU 40.11 / 40.21"},{"point":"Écran de sous-toiture et ventilation prévus","gravite":"majeur","ref":"DTU 40.x / RE 2020"},{"point":"Zinguerie et évacuation des eaux dimensionnées","gravite":"majeur","ref":"DTU 40.5 / NF EN 12056"},{"point":"Traitement des points singuliers (noues, faîtage, rives, pénétrations)","gravite":"majeur","ref":"DTU couverture"},{"point":"Échafaudage et sécurités de toiture chiffrés","gravite":"bloquant","ref":"Code du travail R4323-69"}],"erreurs":["Chiffrer au m² projeté et sous-estimer de 15 à 40 % de surface","Oublier la zinguerie, souvent 10 à 15 % du lot","Négliger les points singuliers et les reprises d'étanchéité","Choisir une couverture non compatible avec la pente"],"questions":["Quelle pente par versant et quel matériau de couverture ?","Charpente traditionnelle, fermettes ou préfabriquée ?","Quelle isolation en toiture et quel R ?","Y a-t-il des pénétrations (cheminée, VMC, fenêtres de toit) ?"],"livrables":["Quantitatif couverture par versant","Plan de charpente","Liste des points singuliers"],"ratios":[{"poste":"Couverture tuile avec charpente","valeur":"110 – 200","unite":"€/m²"},{"poste":"Couverture bac acier","valeur":"70 – 130","unite":"€/m²"},{"poste":"Zinguerie","valeur":"10 – 15","unite":"% du lot couverture"}]},{"id":"etancheite-dtu43","nom":"Étanchéité (DTU 43.1 / 43.5)","famille":"Enveloppe","icone":"💧","lots":["04","08"],"resume":"Chiffre toitures-terrasses, relevés, protection, isolation et évacuations d'eaux pluviales, avec la gestion des points singuliers.","quand":["Toiture-terrasse, balcon, loggia","Étanchéité de sous-sol ou de cuvelage","Réfection d'une étanchéité existante"],"methode":["Identifier le support : béton, bois, métal, existant avec diagnostic d'adhérence","Choisir le système : bicouche bitume, membrane synthétique (PVC, TPO), résine liquide","Chiffrer surface courante + relevés (hauteur de relevé × linéaire) + points singuliers (EEP, noues, pénétrations)","Prévoir pare-vapeur, isolation, protection lourde ou autoprotection, et les relevés avec bande porte-solin","Dimensionner les évacuations d'eaux pluviales selon la surface et la pluviométrie","Intégrer les accès, garde-corps, échafaudage et l'évacuation des gravats en réfection"],"formules":[{"nom":"Surface d'étanchéité","expression":"S courante + Σ (linéaire relevé × hauteur)","note":"relevé 0,15 m minimum, 0,25 m si accessible"},{"nom":"Développement de relevé","expression":"L × h","note":"h = 0,15 m + hauteur d'isolation + protection"},{"nom":"Débit d'eaux pluviales","expression":"Q = i × S × C","note":"i intensité en l/s/ha, C coefficient de ruissellement ≈ 0,9"},{"nom":"Nombre d'EEP","expression":"1 pour 250 à 400 m² selon zone","note":"vérifier DTU 43.1 selon région"}],"controles":[{"point":"Pentes d'évacuation ≥ 1 % (ou 0,5 % selon système)","gravite":"bloquant","ref":"DTU 43.1"},{"point":"Relevés et bandes porte-solin prévus","gravite":"majeur","ref":"DTU 43.1"},{"point":"Protection de l'étanchéité (lourde ou autoprotégée)","gravite":"majeur","ref":"DTU 43.1"},{"point":"Évacuations dimensionnées et protégées par crapaudines","gravite":"majeur","ref":"DTU 43.1 / NF EN 12056"},{"point":"Support sec, propre et compatible (diagnostic en réfection)","gravite":"bloquant","ref":"DTU 43.1"}],"erreurs":["Oublier les relevés et points singuliers (souvent 20 à 30 % du poste)","Chiffrer une étanchéité sans protection ni isolation","Ignorer l'existant : dépose, gravats, diagnostic d'amiante"],"questions":["Quel support et quel système d'étanchéité ?","Toiture accessible, technique ou végétalisée ?","Faut-il déposer l'ancienne étanchéité ?","Quelle pente existante et quelles évacuations ?"],"livrables":["Plan d'étanchéité","Détail des points singuliers","Quantitatif EEP"],"ratios":[{"poste":"Étanchéité bicouche + isolation","valeur":"55 – 110","unite":"€/m²"},{"poste":"Relevé d'étanchéité","valeur":"20 – 45","unite":"€/ml"},{"poste":"Dépose d'ancienne étanchéité","valeur":"12 – 30","unite":"€/m²"}]},{"id":"isolation-re2020","nom":"Isolation et exigences RE 2020","famille":"Enveloppe","icone":"🌡️","lots":["04","06","07"],"resume":"Chiffre les isolants et vérifie les résistances thermiques, l'étanchéité à l'air et les points faibles de l'enveloppe selon la RE 2020.","quand":["Construction neuve soumise à la RE 2020","Rénovation avec objectif de performance","Vérification du R annoncé dans un devis"],"methode":["Identifier la paroi et le R exigé : combles perdus R ≥ 7 à 8, rampants R ≥ 6, murs R ≥ 4, plancher bas R ≥ 4 (ordres de grandeur usuels)","Calculer R = e / λ pour chaque couche et additionner les résistances de surface","Chiffrer isolant + pare-vapeur + étanchéité à l'air + finition, jamais l'isolant seul","Traiter les ponts thermiques : liaisons mur/plancher, tableaux, appuis de baie, acrotères","Prévoir le test d'étanchéité à l'air (valeur cible ≤ 0,6 m³/h/m² en maison) et les reprises","Vérifier la compatibilité : isolant biosourcé et épaisseur, lame d'air ventilée, gestion de la vapeur selon la paroi"],"formules":[{"nom":"Résistance thermique","expression":"R = e / λ","note":"e en m, λ en W/m·K"},{"nom":"Résistance totale de paroi","expression":"Rtot = ΣR + Rsi + Rse","note":"Rsi 0,13 / Rse 0,04 en horizontal"},{"nom":"Transmittance","expression":"U = 1 / Rtot","note":"plus U est bas, plus la paroi isole"},{"nom":"Épaisseur pour un R visé","expression":"e = R × λ","note":"R6 avec λ 0,032 → 19 cm"},{"nom":"Déperditions par paroi","expression":"U × S × ΔT","note":"comparaison relative des parois"}],"controles":[{"point":"R de chaque paroi ≥ exigence RE 2020 ou objectif du marché","gravite":"bloquant","ref":"RE 2020"},{"point":"Pare-vapeur et étanchéité à l'air chiffrés","gravite":"majeur","ref":"DTU 25.41 / RE 2020"},{"point":"Points singuliers et ponts thermiques traités","gravite":"majeur","ref":"RE 2020"},{"point":"Test d'étanchéité à l'air prévu au marché","gravite":"majeur","ref":"RE 2020"},{"point":"Compatibilité vapeur / humidité de la paroi","gravite":"bloquant","ref":"DTU 20.1 / règles CAPRICCI"}],"erreurs":["Annoncer un R sans vérifier l'épaisseur réelle posée","Oublier le pare-vapeur, puis constater des condensations","Négliger les ponts thermiques, qui annulent le gain","Comparer des isolants sur le seul λ sans regarder le comportement à l'humidité"],"questions":["Quelle exigence RE 2020 ou quel niveau de performance visé ?","Quel isolant et quelle épaisseur disponible ?","Un test d'étanchéité à l'air est-il demandé ?","Y a-t-il des contraintes d'épaisseur (tableaux, rampant) ?"],"livrables":["Fiche de résistances par paroi","Quantitatif isolants","Liste des ponts thermiques traités"],"ratios":[{"poste":"Isolation combles soufflée","valeur":"20 – 40","unite":"€/m²"},{"poste":"Isolation rampants laine minérale","valeur":"30 – 65","unite":"€/m²"},{"poste":"ITE polystyrène 16 cm","valeur":"120 – 190","unite":"€/m²"}]},{"id":"menuiseries-dtu36","nom":"Menuiseries et fermetures (DTU 36.5 / 37.1)","famille":"Enveloppe","icone":"🪟","lots":["05"],"resume":"Chiffre fenêtres, portes, volets et fermetures : dimensions de passage, types de pose, performances et finitions.","quand":["Fourniture et pose de menuiseries extérieures ou intérieures","Remplacement avec reprise de tableau","Vérification des performances annoncées"],"methode":["Relever les dimensions de passage (largeur × hauteur) et non les dimensions hors-tout seules","Distinguer la pose en applique, en feuillure, tunnel ou rénovation : le temps de pose varie du simple au triple","Vérifier les performances : Uw, Sw (facteur solaire), acoustique (Rw+Ctr), classement AEV","Chiffrer les accessoires : quincaillerie, poignées, vitrage, allège, tablette, volets roulants avec coffre et commande","Intégrer les reprises : calfeutrement, bavettes, appuis, habillages intérieurs, traitement des tableaux","Vérifier la cohérence avec l'exposition (vent, pluie) et le classement AEV requis"],"formules":[{"nom":"Surface de menuiserie","expression":"L × H (tableau)","note":"surface de déduction du mur"},{"nom":"Linéaire de calfeutrement","expression":"2 × (L + H)","note":"joint périphérique"},{"nom":"Déperdition de la baie","expression":"Uw × S × ΔT","note":"comparer les options de vitrage"},{"nom":"Nombre de volets","expression":"nb de baies équipées","note":"ajouter coffres et commandes"}],"controles":[{"point":"Uw et Sw conformes à l'exigence du marché","gravite":"bloquant","ref":"RE 2020 / DTU 36.5"},{"point":"Classement AEV adapté à l'exposition","gravite":"majeur","ref":"DTU 36.5 / NF EN 14351"},{"point":"Type de pose identifié et chiffré","gravite":"majeur","ref":"DTU 36.5"},{"point":"Reprises de tableaux et calfeutrement inclus","gravite":"majeur","ref":"DTU 36.5"},{"point":"Coffres de volets roulants et commandes prévus","gravite":"mineur","ref":"DTU 36.5"}],"erreurs":["Confondre dimensions de passage et hors-tout","Oublier les reprises de finition après dépose","Négliger le classement AEV en zone exposée","Chiffrer une rénovation comme une pose neuve"],"questions":["Pose neuve ou rénovation ?","Quelles performances Uw / Sw / acoustique ?","Quel type de fermeture (volet roulant, battant, store) ?","Quelles reprises de finition sont attendues ?"],"livrables":["Tableau des menuiseries","Fiche de performances","Quantitatif accessoires"],"ratios":[{"poste":"Fenêtre PVC 2 vantaux posée","valeur":"450 – 900","unite":"€/U"},{"poste":"Fenêtre alu","valeur":"700 – 1 500","unite":"€/U"},{"poste":"Volet roulant avec coffre","valeur":"350 – 750","unite":"€/U"}]},{"id":"facades-ravalement","nom":"Façades, enduits et ravalement (DTU 59.1 / 26.1)","famille":"Enveloppe","icone":"🖌️","lots":["07"],"resume":"Chiffre enduits, ITE, bardages et ravalements : surfaces réelles, échafaudage, préparation de support et traitements.","quand":["Ravalement avec ou sans isolation","Enduit neuf sur maçonnerie","Traitement de fissures et d'humidité"],"methode":["Calculer la surface de façade réelle : développement horizontal × hauteur, en déduisant les baies > 0,5 m²","Ajouter les tableaux, appuis, linteaux et acrotères : postes souvent oubliés et coûteux","Identifier le support et sa préparation : décapage, piquage, primaire, traitement des fissures","Chiffrer l'échafaudage (surface de façade × facteur de complexité) et les protections","Prévoir les évacuations d'eau, les couvertines et le traitement des points singuliers","En ITE, intégrer les appuis de baie, les linteaux, les calfeutrements et les coffres de volets"],"formules":[{"nom":"Surface de façade","expression":"périmètre × hauteur − Σ baies","note":"pignons compris"},{"nom":"Linéaire de tableau","expression":"2 × H baie (+ linteau + appui)","note":"les tableaux valent souvent 30 à 50 % du m²"},{"nom":"Échafaudage","expression":"S façade × 1,0 à 1,3","note":"majoration pour décrochements et angle"},{"nom":"Consommation d'enduit","expression":"15 à 25 kg/m²","note":"selon granulométrie et épaisseur"}],"controles":[{"point":"Surface de façade avec tableaux et baies déduites","gravite":"majeur","ref":"méthode métré"},{"point":"Échafaudage chiffré et conforme","gravite":"bloquant","ref":"Code du travail R4323"},{"point":"Préparation de support décrite (décapage, primaire)","gravite":"majeur","ref":"DTU 59.1"},{"point":"Traitement des fissures et points singuliers prévu","gravite":"majeur","ref":"DTU 26.1"},{"point":"Compatibilité enduit / support (hydraulicité)","gravite":"bloquant","ref":"DTU 26.1"}],"erreurs":["Oublier les tableaux et appuis dans le métré","Négliger la préparation du support","Chiffrer sans échafaudage ni protections","Appliquer un enduit non compatible sur un support ancien"],"questions":["Ravalement simple ou avec isolation ?","Quel état du support (fissures, pollution, peeling) ?","Y a-t-il des contraintes d'accès ou de voirie ?","Quel traitement de l'humidité est attendu ?"],"livrables":["Quantitatif façade","Plan d'échafaudage","Fiche de préparation des supports"],"ratios":[{"poste":"Enduit monocouche","valeur":"45 – 80","unite":"€/m²"},{"poste":"Ravalement complet","valeur":"60 – 120","unite":"€/m²"},{"poste":"Tableau de baie","valeur":"25 – 60","unite":"€/ml"}]},{"id":"plomberie-sanitaire","nom":"Plomberie et sanitaire (DTU 60.1 / 60.11)","famille":"Lots techniques","icone":"🚿","lots":["06"],"resume":"Chiffre réseaux d'eau froide, eau chaude, évacuations et appareils sanitaires : longueurs, diamètres, appareils et heures de pose.","quand":["Création ou réfection complète de plomberie","Extension de réseau, salle de bain, cuisine","Vérification d'un devis plomberie"],"methode":["Compter les appareils sanitaires par type (WC, lavabo, douche, baignoire, évier, lave-linge) et leurs alimentations","Tracer les réseaux : longueurs EF/EC par diamètre (12/16, 16/20, 20/26) et évacuations (32, 40, 50, 100 mm)","Chiffrer les gaines techniques, fourreaux, nourrices, collecteurs, vannes d'arrêt et compteurs","Prévoir les pentes d'évacuation (1 à 2 cm/m), les colonnes de ventilation primaire et secondaire","Intégrer les essais de mise en service, la désinfection et les attestations","Vérifier la compatibilité avec la distribution : pression, débit, production d'eau chaude"],"formules":[{"nom":"Longueur de réseau","expression":"Σ tracés horizontaux + verticaux × 1,15","note":"15 % de chutes et coudes"},{"nom":"Pente d'évacuation","expression":"1 à 2 cm/m","note":"insuffisante : bouchons ; excessive : séparation des phases"},{"nom":"Besoin en eau chaude","expression":"≈ 50 à 60 l/jour/personne","note":"dimensionne le ballon ou le chauffe-eau"},{"nom":"Diamètre d'alimentation","expression":"selon appareil et longueur","note":"DN12 pour un lavabo, DN16 pour une douche"}],"controles":[{"point":"Ventilation primaire des évacuations prévue","gravite":"bloquant","ref":"DTU 60.1"},{"point":"Pentes d'évacuation conformes","gravite":"majeur","ref":"DTU 60.11"},{"point":"Essais d'étanchéité et de mise en service inclus","gravite":"majeur","ref":"DTU 60.1"},{"point":"Protection contre le retour d'eau (clapet, disconnecteur)","gravite":"majeur","ref":"NF EN 1717"},{"point":"Compatibilité eau chaude / matériaux (bouclage, corrosion)","gravite":"mineur","ref":"DTU 60.1"}],"erreurs":["Oublier la ventilation primaire et les colonnes","Négliger les longueurs de raccordement aux appareils","Chiffrer sans essais ni attestation de conformité","Ignorer la production d'eau chaude dans le lot plomberie"],"questions":["Quel mode de production d'eau chaude ?","Combien d'appareils par pièce ?","Distribution en gaine technique ou encastrée ?","Des essais et attestations sont-ils exigés ?"],"livrables":["Plan de réseaux EF/EC/EU","Nomenclature appareils","Quantitatif tubes et raccords"],"ratios":[{"poste":"Salle de bain complète","valeur":"3 500 – 7 000","unite":"€/U"},{"poste":"Point d'eau supplémentaire","valeur":"250 – 550","unite":"€/U"},{"poste":"Réseau plomberie par logement","valeur":"2 500 – 5 000","unite":"€/logement"}]},{"id":"cvc-ventilation","nom":"Chauffage, ventilation et climatisation (DTU 65.x / 68.3)","famille":"Lots techniques","icone":"♨️","lots":["06"],"resume":"Chiffre les systèmes de chauffage et de ventilation : puissances, émetteurs, réseaux, VMC et régulation, avec les vérifications RE 2020.","quand":["Installation de chauffage neuf ou remplacement","VMC simple ou double flux","Vérification d'un dimensionnement thermique"],"methode":["Calculer les besoins : déperditions par paroi et renouvellement d'air, puissance en kW","Choisir l'émetteur : plancher chauffant, radiateurs, ventilo-convecteurs, PAC air/eau ou air/air","Chiffrer les réseaux : tuyauteries, isolants, collecteurs, têtes de circuit, vanne mélangeuse","Dimensionner la ventilation : débits hygiéniques par pièce (cuisine 75–135 m³/h, SdB 15–90, WC 15–30)","Prévoir la régulation (thermostat d'ambiance, sonde extérieure, programmation) et les consommables","Intégrer la mise en service, les essais de débit et les attestations (RE 2020, Qualibat/PG)"],"formules":[{"nom":"Puissance de chauffage","expression":"P = Σ (U × S × ΔT) + pertes de renouvellement","note":"ΔT = T intérieure − T extérieure de base"},{"nom":"Débit de ventilation","expression":"débit hygiénique par pièce × nombre de pièces","note":"arrêté du 24 mars 1982 modifié"},{"nom":"Puissance plancher chauffant","expression":"≈ 50 à 80 W/m² de surface chauffée","note":"dépend de la température de départ"},{"nom":"Consommation annuelle","expression":"P × heures d'équivalent plein régime / rendement","note":"utile pour l'argumentaire client"}],"controles":[{"point":"Bilan thermique et puissance documentés","gravite":"bloquant","ref":"RE 2020 / DTU 65"},{"point":"Débits de ventilation conformes par pièce","gravite":"bloquant","ref":"arrêté du 24 mars 1982"},{"point":"Régulation et programmation prévues","gravite":"majeur","ref":"RE 2020"},{"point":"Isolation des réseaux de distribution","gravite":"majeur","ref":"DTU 65.11"},{"point":"Mise en service et essais de débit inclus","gravite":"majeur","ref":"DTU / contrat"}],"erreurs":["Installer une puissance sans bilan thermique","Oublier la régulation dans le chiffrage","Négliger les entrées d'air et les transferts en VMC simple flux","Chiffrer une PAC sans réseau émetteur adapté"],"questions":["Quelle énergie et quel système (PAC, gaz, plancher chauffant) ?","Quelle VMC et quelle étanchéité du bâti ?","Un bilan thermique est-il fourni ?","Quelle régulation attendue (par pièce, programmation) ?"],"livrables":["Bilan de puissance","Schéma hydraulique","Nomenclature VMC"],"ratios":[{"poste":"PAC air/eau posée","valeur":"8 000 – 16 000","unite":"€/U"},{"poste":"Plancher chauffant hydraulique","valeur":"55 – 95","unite":"€/m²"},{"poste":"VMC double flux","valeur":"4 000 – 8 000","unite":"€/U"}]},{"id":"electricite-nfc15100","nom":"Électricité et courants faibles (NF C 15-100)","famille":"Lots techniques","icone":"⚡","lots":["06"],"resume":"Chiffre les installations électriques : circuits, points lumineux, prises, tableau, protections et réseaux de communication.","quand":["Installation électrique neuve","Rénovation avec mise en sécurité","Vérification de conformité Consuel"],"methode":["Définir le niveau d'équipement (NF C 15-100 : 1, 2 ou 3) et le nombre minimal de circuits par logement","Compter par type : points d'éclairage, prises 16 A, prises 32 A spécialisées, inter ou va-et-vient, télérupteurs","Dimensionner le tableau : nombre de modules, différentiels 30 mA, parafoudre selon zone, repérage","Prévoir les liaisons équipotentielles, la prise de terre et la GTL","Chiffrer les courants faibles : réseau informatique, TV, téléphone, interphone, alarme, domotique","Intégrer les essais, la mesure de terre et l'attestation Consuel"],"formules":[{"nom":"Nombre de circuits","expression":"≥ 5 circuits minimum (logement) + 1 par tranche de 6 prises","note":"NF C 15-100 tableau 771D"},{"nom":"Section de câble","expression":"selon intensité et chute de tension","note":"éclairage 1,5 mm², prises 2,5 mm², cuisine 6 mm²"},{"nom":"Chute de tension","expression":"≤ 3 % en éclairage, 5 % en force","note":"une longueur mal servie se voit à l'usage"},{"nom":"Nombre de points","expression":"surface × ratio par type","note":"3 à 5 points lumineux et 6 à 10 prises pour 80 m² (niveau 1)"}],"controles":[{"point":"Niveau d'équipement et nombre de circuits conformes","gravite":"bloquant","ref":"NF C 15-100"},{"point":"Différentiel 30 mA sur tous les circuits","gravite":"bloquant","ref":"NF C 15-100 §5.3"},{"point":"Prise de terre et liaisons équipotentielles prévues","gravite":"bloquant","ref":"NF C 15-100"},{"point":"Attestation Consuel et essais inclus","gravite":"majeur","ref":"décret 2010-1118"},{"point":"Réservations et goulottes prévues avec les autres lots","gravite":"mineur","ref":"coordination"}],"erreurs":["Oublier les circuits spécialisés (four, plaque, lave-linge)","Négliger le nombre de modules du tableau","Chiffrer sans essais ni Consuel","Sous-estimer les saignées et rebouchages"],"questions":["Quel niveau d'équipement (1, 2, 3) ?","Rénovation complète ou partielle ?","Quels courants faibles et quelle domotique ?","Consuel obligatoire ?"],"livrables":["Schéma unifilaire","Nomenclature points","Attestation Consuel"],"ratios":[{"poste":"Installation électrique logement complet","valeur":"90 – 160","unite":"€/m²"},{"poste":"Point lumineux posé","valeur":"60 – 110","unite":"€/point"},{"poste":"Tableau électrique équipé","valeur":"900 – 2 000","unite":"€/U"}]},{"id":"revetements-sols","nom":"Revêtements de sols et murals (DTU 52.1 / 52.2)","famille":"Second œuvre","icone":"◫","lots":["07","10"],"resume":"Chiffre carrelages, parquets, sols souples et faïences : surfaces, calepinage, préparation, plinthes et pertes de coupe.","quand":["Pose de carrelage ou de sol souple","Faïence de salle de bain ou cuisine","Vérification d'un métré de revêtement"],"methode":["Calculer la surface par pièce en ajoutant les pertes de coupe (5 % en droit, 10 à 15 % en diagonale ou grande longueur)","Vérifier la planéité et la nature du support : ragréage, primaire, désolidarisation, chauffage au sol","Chiffrer colles, joints, profils, plinthes, seuils et nez de marche","Distinguer pose droite, diagonale, à joints décalés ou bain de ciment pour l'ancien","Prévoir les coupes, les réservations et la protection après pose"],"formules":[{"nom":"Surface avec pertes","expression":"S × (1 + p)","note":"p = 5 à 15 % selon calepinage"},{"nom":"Nombre de carreaux","expression":"S / (L × l du carreau) × (1 + p)","note":"grand format : plus de pertes"},{"nom":"Linéaire de plinthes","expression":"périmètre − ouvertures","note":"majorer 5 %"},{"nom":"Consommation de colle","expression":"3 à 5 kg/m²","note":"double encollage pour grand format"}],"controles":[{"point":"Pertes de coupe intégrées au quantitatif","gravite":"majeur","ref":"bonne pratique chiffrage"},{"point":"Préparation du support (ragréage) prévue","gravite":"majeur","ref":"DTU 52.1"},{"point":"Classement UPEC compatible avec l'usage","gravite":"bloquant","ref":"DTU 52.1 / e-cahier CSTB"},{"point":"Plinthes et profils de finition comptés","gravite":"mineur","ref":"descriptif"},{"point":"Compatibilité avec chauffage au sol","gravite":"majeur","ref":"DTU 52.1"}],"erreurs":["Chiffrer la surface exacte sans pertes","Oublier le ragréage et la primaire","Négliger les plinthes et les seuils","Poser un carrelage non adapté au local humide"],"questions":["Quel type de revêtement et quel format ?","Quel support et quel état de planéité ?","Chauffage au sol ?","Pose droite, diagonale ou à joints décalés ?"],"livrables":["Quantitatif par pièce","Plan de calepinage","Liste des profils et plinthes"],"ratios":[{"poste":"Carrelage grès cérame posé","valeur":"45 – 110","unite":"€/m²"},{"poste":"Sol souple PVC","valeur":"30 – 60","unite":"€/m²"},{"poste":"Faïence murale","valeur":"50 – 100","unite":"€/m²"}]},{"id":"peinture-finitions","nom":"Peinture et finitions (DTU 59.1)","famille":"Second œuvre","icone":"🎨","lots":["07","10"],"resume":"Chiffre peintures, enduits de lissage, papiers peints et laques : surfaces développées, préparation et nombre de couches.","quand":["Peinture neuve ou rénovation","Finition après travaux (lot 10)","Vérification d'une prestation de finition"],"methode":["Calculer les surfaces développées : murs (périmètre × hauteur), plafonds, menuiseries (développé × 2,5), déduire les baies","Identifier l'état du support : neuf, rebouchage, enduit de lissage, lessivage, décollage","Définir le système : primaire + 2 couches, ou 3 couches sur support neuf absorbant","Chiffrer les protections, masquages, échafaudages roulants et le nettoyage final","Distinguer les finitions : mate, satinée, laquée, et les teintes (impact sur le nombre de couches)"],"formules":[{"nom":"Surface de murs","expression":"périmètre × hauteur − baies","note":"déduire les baies > 0,5 m²"},{"nom":"Surface de plafond","expression":"surface au sol","note":"sauf sous-pente"},{"nom":"Développé menuiserie","expression":"(L + H) × 2 × 0,10 m + faces","note":"facteur usuel 2,5 × la surface de la baie"},{"nom":"Consommation","expression":"8 à 12 m²/l par couche","note":"dépend du rendement du produit"}],"controles":[{"point":"Préparation du support et rebouchages inclus","gravite":"majeur","ref":"DTU 59.1"},{"point":"Nombre de couches et système décrits au devis","gravite":"majeur","ref":"DTU 59.1"},{"point":"Protections et masquages prévus","gravite":"mineur","ref":"bonne pratique"},{"point":"Compatibilité du produit avec le support","gravite":"bloquant","ref":"DTU 59.1"}],"erreurs":["Ne chiffrer qu'une couche","Oublier les plafonds ou les boiseries","Négliger la préparation sur support ancien","Promettre une teinte foncée sans majorer les couches"],"questions":["Neuf ou rénovation ?","Quel niveau de finition attendu ?","Quelles teintes et quel brillant ?","Le mobilier est-il présent (protection renforcée) ?"],"livrables":["Quantitatif par pièce","Fiche de système de peinture","Liste des teintes"],"ratios":[{"poste":"Peinture murs 2 couches","valeur":"18 – 35","unite":"€/m²"},{"poste":"Peinture plafond","valeur":"22 – 40","unite":"€/m²"},{"poste":"Enduit de lissage","valeur":"12 – 25","unite":"€/m²"}]},{"id":"accessibilite-pmr","nom":"Accessibilité et usage (PMR)","famille":"Réglementaire & sécurité","icone":"♿","lots":["05","06","10"],"resume":"Vérifie et chiffre les adaptations d'accessibilité : largeurs de passage, pentes, sanitaires adaptés, signalétique et cheminements.","quand":["Établissement recevant du public","Logement adapté ou rénovation pour mobilité réduite","Contrôle d'un plan avant dépôt de permis"],"methode":["Identifier le cadre applicable : ERP neuf/existant, logement adapté, habitation individuelle","Contrôler les cheminements : largeur ≥ 1,20 m, pente ≤ 5 %, palier de repos, contraste visuel","Vérifier les portes : largeur de passage ≥ 0,83 m, manœuvre, poignée à 0,90 m","Contrôler les sanitaires adaptés : surface, barres d'appui, hauteur de cuvette, lavabo accessible","Chiffrer les adaptations : élargissements, rampes, sanitaires, signalétique, automatismes","Documenter l'attestation d'accessibilité et les dérogations éventuelles"],"formules":[{"nom":"Longueur de rampe","expression":"dénivelé / pente","note":"5 % maxi : 1 m de dénivelé = 20 m de rampe"},{"nom":"Aire de rotation","expression":"diamètre 1,50 m","note":"sanitaire et paliers"},{"nom":"Largeur de passage utile","expression":"≥ 0,83 m porte, ≥ 1,20 m couloir","note":"Arrêté du 20 avril 2017"}],"controles":[{"point":"Largeurs de passage et pentes conformes","gravite":"bloquant","ref":"arrêté du 20 avril 2017"},{"point":"Sanitaire adapté en nombre suffisant","gravite":"bloquant","ref":"arrêté du 20 avril 2017"},{"point":"Contrastes visuels et signalétique prévus","gravite":"majeur","ref":"arrêté du 20 avril 2017"},{"point":"Attestation d'accessibilité prévue","gravite":"majeur","ref":"code de la construction L111-7-4"}],"erreurs":["Prévoir une rampe trop courte donc trop pentue","Oublier les aires de rotation devant les portes","Compter les barres d'appui sans vérifier les fixations"],"questions":["ERP, logement adapté ou habitation ?","Quel type de handicap cible ?","Quelles dérogations sont envisagées ?","Qui établit l'attestation ?"],"livrables":["Fiche de contrôle accessibilité","Plan des adaptations","Quantitatif des travaux d'adaptation"],"ratios":[{"poste":"Rampe extérieure","valeur":"600 – 1 300","unite":"€/ml"},{"poste":"Salle de bain adaptée","valeur":"5 000 – 12 000","unite":"€/U"},{"poste":"Élargissement de porte","valeur":"500 – 1 200","unite":"€/U"}]},{"id":"courants-faibles-domotique","nom":"Courants faibles et domotique","famille":"Lots techniques","icone":"📡","lots":["06"],"resume":"Chiffre les réseaux de communication, la domotique et les systèmes de sûreté : câblage, coffrets, équipements et paramétrage.","quand":["Maison connectée ou bâtiment tertiaire","Réseau informatique et TV à distribuer","Système d'alarme ou de contrôle d'accès"],"methode":["Lister les services : RJ45, TV, téléphonie, interphone, alarme, contrôle d'accès, GTB","Compter les points et les longueurs de câble (limite 90 m par lien cuivre)","Prévoir le coffret de communication, le switch, le répartiteur TV et l'onduleur","Distinguer le câblage à tirer du paramétrage, qui est du temps d'ingénieur","Prévoir les essais de certification des liens et la documentation"],"formules":[{"nom":"Longueur de câble","expression":"nb points × longueur moyenne × 1,15","note":"15 % de chutes et réserves"},{"nom":"Limite de lien cuivre","expression":"90 m permanent + 10 m souple","note":"au-delà : fibre ou switch intermédiaire"},{"nom":"Besoin de ports","expression":"nb points + 20 %","note":"réserve pour évolution"}],"controles":[{"point":"Nombre de points et réserves cohérents avec l'usage","gravite":"majeur","ref":"NF C 15-100 §7"},{"point":"Longueurs de lien ≤ 90 m ou reprise prévue","gravite":"bloquant","ref":"NF EN 50173"},{"point":"Coffret de communication et protections prévus","gravite":"majeur","ref":"NF C 15-100"},{"point":"Essais et certification des liens inclus","gravite":"mineur","ref":"NF EN 50173"}],"erreurs":["Oublier le paramétrage dans le chiffrage","Tirer du câble au-delà des longueurs admissibles","Négliger la séparation des courants forts et faibles"],"questions":["Quels services sont attendus ?","Quel niveau de domotique ?","Existe-t-il un besoin de supervision à distance ?","Faut-il certifier les liens ?"],"livrables":["Schéma des courants faibles","Nomenclature des équipements","Rapport d'essais"],"ratios":[{"poste":"Point RJ45 posé","valeur":"90 – 180","unite":"€/point"},{"poste":"Coffret de communication équipé","valeur":"400 – 1 200","unite":"€/U"},{"poste":"Alarme anti-intrusion","valeur":"1 500 – 4 000","unite":"€/U"}]},{"id":"planning-ordonnancement","nom":"Planning et ordonnancement","famille":"Exécution & gestion","icone":"📅","lots":["00"],"resume":"Construit un planning réaliste : enchaînements, chemin critique, cadences, aléas climatiques et jalons contractuels.","quand":["Il faut produire un planning contractuel ou d'exécution","Une date de livraison est imposée","Il faut arbitrer entre effectifs et durée"],"methode":["Découper en tâches de durée maîtrisée (2 à 10 jours ouvrés), rattachées à un lot","Établir les dépendances : fin-début, chevauchements autorisés, contraintes de séchage et de décoffrage","Calculer le chemin critique : toute tâche dont le retard décale la livraison","Appliquer les cadences : heures productives par jour, nombre d'équipes, jours ouvrés réels","Ajouter les aléas : intempéries (1 à 3 mois non travaillés selon le lot), congés, délais de livraison fournisseurs","Vérifier la cohérence avec les pénalités et poser les jalons de paiement"],"formules":[{"nom":"Durée d'une tâche","expression":"quantité / (cadence × effectif)","note":"cadence en unité/heure ou m²/jour"},{"nom":"Marge totale","expression":"date au plus tard − date au plus tôt","note":"marge nulle = tâche critique"},{"nom":"Effectif nécessaire","expression":"quantité / (cadence × durée disponible)","note":"à comparer à l'effectif réel"},{"nom":"Décalage climatique","expression":"jours calendaires × (1 − taux de jours travaillables)","note":"gros œuvre : 80 à 88 %"}],"controles":[{"point":"Chemin critique identifié et documenté","gravite":"majeur","ref":"gestion de projet"},{"point":"Durées cohérentes avec les cadences et l'effectif","gravite":"bloquant","ref":"cohérence interne"},{"point":"Aléas climatiques et jours fériés intégrés","gravite":"majeur","ref":"calendrier"},{"point":"Délais de livraison fournisseurs pris en compte","gravite":"majeur","ref":"approvisionnement"},{"point":"Jalons contractuels repérés","gravite":"mineur","ref":"CCAP"}],"erreurs":["Enchaîner tous les lots en série sans chevauchement","Oublier les temps de séchage et de décoffrage","Planifier 100 % de jours travaillables","Ignorer la disponibilité réelle des équipes"],"questions":["Quelle date de livraison contractuelle ?","Quels effectifs sont disponibles par lot ?","Y a-t-il des contraintes d'accès ou de phasage ?","Quels jalons de paiement ?"],"livrables":["Planning Gantt","Liste des tâches critiques","Histogramme des effectifs"],"ratios":[{"poste":"Maison individuelle 120 m²","valeur":"8 – 12","unite":"mois"},{"poste":"Jours travaillables gros œuvre","valeur":"80 – 88","unite":"%"},{"poste":"Jours travaillables finitions","valeur":"92 – 96","unite":"%"}]},{"id":"suivi-financier-chantier","nom":"Suivi financier de chantier","famille":"Exécution & gestion","icone":"📈","lots":["00"],"resume":"Suit le budget, la avancement et la marge en cours de chantier : situations, travaux supplémentaires, dérives et reste-à-faire.","quand":["Chantier en cours avec situations mensuelles","Apparition de travaux supplémentaires","Il faut anticiper une dérive de marge"],"methode":["Établir le budget de référence par lot (vente et coût)","Mesurer l'avancement physique par lot (pourcentage ou quantités réalisées)","Calculer le coût engagé et le reste-à-faire, puis le coût final prévisionnel","Comparer marge prévisionnelle et marge initiale ; expliquer chaque écart","Traiter les travaux supplémentaires : devis, avenant, ou renoncement écrit","Suivre les situations, les retenues de garantie et les délais de paiement"],"formules":[{"nom":"Avancement","expression":"quantités réalisées / quantités du marché","note":"par lot puis pondéré par le montant"},{"nom":"Coût final prévisionnel","expression":"engagé + reste-à-faire","note":"recalculé chaque mois"},{"nom":"Marge prévisionnelle","expression":"(vente − coût final) / vente","note":"alerte si dérive > 2 points"},{"nom":"Retenue de garantie","expression":"5 % × montant des situations","note":"libérée après le délai de garantie"},{"nom":"Délai de paiement","expression":"date de valeur − date de facture","note":"pénalités de retard à appliquer"}],"controles":[{"point":"Budget de référence figé et versionné","gravite":"bloquant","ref":"gestion de projet"},{"point":"Avancement mesuré sur quantités, pas au ressenti","gravite":"majeur","ref":"bonne pratique"},{"point":"Travaux supplémentaires couverts par un écrit","gravite":"bloquant","ref":"NF P 03-001 / CCP"},{"point":"Retenue de garantie et cautions suivies","gravite":"majeur","ref":"loi 71-584"},{"point":"Dérive de marge > 2 points expliquée","gravite":"majeur","ref":"contrôle de gestion"}],"erreurs":["Facturer à l'avancement du temps passé et non du réalisé","Exécuter des travaux supplémentaires sans écrit","Oublier la retenue de garantie dans la trésorerie","Ne pas réviser les prix alors que le marché le permet"],"questions":["Quelle périodicité de situation ?","Quelles pénalités de retard ?","Quel délai de garantie et de parfait achèvement ?","Quelles provisions pour travaux supplémentaires ?"],"livrables":["Tableau de bord de marge","Situation mensuelle","Registre des travaux supplémentaires"],"ratios":[{"poste":"Alerte de dérive de marge","valeur":"> 2","unite":"points"},{"poste":"Provision aléas chantier","valeur":"2 – 5","unite":"% du marché"},{"poste":"Délai de parfait achèvement","valeur":"12","unite":"mois"}]},{"id":"securite-sps","nom":"Sécurité et coordination SPS","famille":"Réglementaire & sécurité","icone":"🦺","lots":["00"],"resume":"Identifie les obligations de sécurité et les moyens à chiffrer : protections collectives, échafaudages, PPSPS, coordination SPS.","quand":["Chantier avec plusieurs entreprises","Travaux en hauteur, fouilles, coactivité","Chiffrage des installations de chantier"],"methode":["Identifier le régime : opération de bâtiment, génie civil, ou travaux dangereux ; présence d'un CSPS selon seuils","Lister les risques par phase : chute de hauteur, fouille, manutention, électrique, amiante, coactivité","Chiffrer les protections collectives avant les EPI : garde-corps, filets, échafaudages, étaiements, blindages","Prévoir installations de chantier : base vie, sanitaires, vestiaires, clôtures, signalisation, accès pompiers","Établir le PPSPS et le plan d'installation de chantier, prévoir les réunions de coordination","Contrôler la conformité des sous-traitants (habilitations, PPSPS, accueil sécurité)"],"formules":[{"nom":"Surface d'échafaudage","expression":"S façade × 1,0 à 1,3","note":"majoration pour décrochements"},{"nom":"Effectif de pointe","expression":"Σ effectifs simultanés par lot","note":"dimensionne base vie et sanitaires"},{"nom":"Coût installations de chantier","expression":"2 à 6 % du montant des travaux","note":"selon taille et durée"}],"controles":[{"point":"Protections collectives chiffrées (échafaudage, garde-corps, filets)","gravite":"bloquant","ref":"Code du travail R4323"},{"point":"Installations de chantier dimensionnées","gravite":"majeur","ref":"Code du travail R4228"},{"point":"PPSPS et coordination SPS prévus","gravite":"bloquant","ref":"Code du travail L4532-2"},{"point":"Habilitations et accueil sécurité des intervenants","gravite":"majeur","ref":"Code du travail R4141"},{"point":"Repérage amiante avant travaux si bâti ancien","gravite":"bloquant","ref":"Code du travail R4412-97"}],"erreurs":["Chiffrer les EPI au lieu des protections collectives","Oublier la coordination SPS dans les petits chantiers à coactivité","Négliger les fouilles non blindées","Démarrer sans repérage amiante en rénovation"],"questions":["Y a-t-il un CSPS désigné ?","Quelles phases ont de la coactivité ?","Un repérage amiante est-il fourni ?","Quelles contraintes d'accès et de voirie ?"],"livrables":["Plan d'installation de chantier","PPSPS","Chiffrage des protections collectives"],"ratios":[{"poste":"Installations de chantier","valeur":"2 – 6","unite":"% des travaux"},{"poste":"Échafaudage de façade","valeur":"12 – 28","unite":"€/m² de façade"},{"poste":"Coordination SPS","valeur":"0,3 – 1,0","unite":"% des travaux"}]},{"id":"dechets-economie-circulaire","nom":"Déchets et économie circulaire","famille":"Exécution & gestion","icone":"♻️","lots":["00","10"],"resume":"Chiffre la gestion des déchets de chantier : tri, contenants, évacuations, traçabilité et réemploi, avec les obligations réglementaires.","quand":["Tout chantier produisant des déchets (neuf ou rénovation)","Dépose et démolition","Objectif de valorisation imposé au marché"],"methode":["Estimer les volumes par flux : gravats, bois, métaux, plâtres, emballages, DEEE, déchets dangereux","Dimensionner les contenants et la fréquence d'enlèvement selon la durée et la place disponible","Chiffrer les bennes, le transport et les coûts de dépôt ou de valorisation (filières REP)","Prévoir le tri à la source, la signalétique et le registre de suivi des déchets","Identifier les possibilités de réemploi (terres, tuiles, pavés) et les plateformes locales","Prévoir le diagnostic PEMD en rénovation significative"],"formules":[{"nom":"Volume de gravats","expression":"surface démolie × épaisseur × foisonnement 1,3 à 1,5","note":"puis conversion en bennes de 3 à 7 m³"},{"nom":"Nombre de bennes","expression":"volume total / volume de benne","note":"ajouter une benne par flux trié"},{"nom":"Taux de valorisation","expression":"masse valorisée / masse totale","note":"objectif réglementaire croissant"}],"controles":[{"point":"Flux de déchets identifiés et chiffrés","gravite":"majeur","ref":"loi AGEC / décret 2020-1817"},{"point":"Contenants et évacuations prévus","gravite":"majeur","ref":"bonne pratique chantier"},{"point":"Diagnostic PEMD en rénovation significative","gravite":"bloquant","ref":"décret 2020-1817"},{"point":"Traçabilité et registre de suivi prévus","gravite":"majeur","ref":"décret 2021-1344"}],"erreurs":["Oublier les déchets dans le chiffrage ou les sous-estimer","Mélanger les flux et perdre la valorisation","Négliger les déchets dangereux (amiante, plomb, peintures)"],"questions":["Quelle surface et quelles démolitions ?","Quel objectif de valorisation ?","Un diagnostic PEMD ou amiante existe-t-il ?","Quelle place pour les bennes sur site ?"],"livrables":["Estimation des flux","Plan de tri","Bordereau de suivi des déchets"],"ratios":[{"poste":"Déchets de démolition","valeur":"0,6 – 1,2","unite":"m³/m² démoli"},{"poste":"Benne et évacuation","valeur":"250 – 600","unite":"€/benne"},{"poste":"Coût déchets en neuf","valeur":"1 – 3","unite":"% des travaux"}]},{"id":"sous-traitance-achats","nom":"Sous-traitance et achats","famille":"Exécution & gestion","icone":"🤝","lots":["00"],"resume":"Organise la sous-traitance et les achats : mise en concurrence, contractualisation, paiement direct et garantie de paiement.","quand":["Un lot est confié à un sous-traitant","Il faut comparer plusieurs offres fournisseurs","Marché public avec obligation d'acceptation et de paiement direct"],"methode":["Définir le périmètre exact du lot sous-traité, avec limites de prestations et interfaces","Mettre en concurrence sur un cadre identique (mêmes quantités, mêmes exigences)","Comparer en niveau de prix : écarts, postes manquants, hypothèses, options","Vérifier la capacité du sous-traitant : qualifications, assurances, références, capacité financière","Contractualiser : prix, délais, pénalités, retenue, garanties, obligations de moyens","En marché public : demander l'acceptation du sous-traitant et les conditions de paiement, acter la garantie de paiement"],"formules":[{"nom":"Écart de prix","expression":"(prix offre − prix référence) / prix référence","note":"à analyser poste par poste"},{"nom":"Taux de sous-traitance","expression":"montant sous-traité / montant du marché","note":"plafonds possibles au CCAP"},{"nom":"Caution de garantie de paiement","expression":"montant du contrat de sous-traitance","note":"à obtenir avant tout paiement direct"}],"controles":[{"point":"Périmètre et interfaces écrits, sans zone grise","gravite":"bloquant","ref":"contrat de sous-traitance"},{"point":"Qualifications et assurances vérifiées","gravite":"bloquant","ref":"loi 75-1334"},{"point":"Acceptation du sous-traitant en marché public","gravite":"bloquant","ref":"CCP L2193-2"},{"point":"Garantie de paiement obtenue avant paiement direct","gravite":"bloquant","ref":"CCP R2193-12"},{"point":"Comparaison à périmètre identique","gravite":"majeur","ref":"bonne pratique achats"}],"erreurs":["Comparer des offres aux périmètres différents","Oublier la clause de pénalités dans le contrat de sous-traitance","Payer directement sans garantie de paiement en marché public"],"questions":["Quel périmètre exact et quelles interfaces ?","Quelles qualifications et assurances exigées ?","Marché public avec paiement direct ?","Quel taux de sous-traitance autorisé ?"],"livrables":["Tableau comparatif des offres","Contrat de sous-traitance","Dossier d'acceptation et garantie de paiement"],"ratios":[{"poste":"Taux de sous-traitance courant","valeur":"20 – 60","unite":"% du marché"},{"poste":"Marge sur sous-traitance","valeur":"5 – 12","unite":"%"},{"poste":"Retenue sur sous-traitant","valeur":"5","unite":"%"}]}];
@@ -4539,6 +4792,7 @@ App.skills = (function () {
   }
   function appliquee(id) { return !!etatProjet().appliquees[id]; }
   function basculer(id, valeur) {
+    if (!id || !parId(id)) return false;
     const e = etatProjet();
     const v = (valeur == null) ? !e.appliquees[id] : !!valeur;
     if (v) e.appliquees[id] = new Date().toISOString().slice(0, 10);
@@ -4562,6 +4816,46 @@ App.skills = (function () {
     return { faits: faits, total: total, pct: total ? Math.round(faits * 100 / total) : 0 };
   }
   function appliqueesIds() { return Object.keys(etatProjet().appliquees); }
+
+  /* appliquer ou retirer TOUTES les compétences d'un coup */
+  function appliquerToutes() {
+    const e = etatProjet();
+    const jour = new Date().toISOString().slice(0, 10);
+    let n = 0;
+    COMPETENCES.forEach(c => { if (!e.appliquees[c.id]) { e.appliquees[c.id] = jour; n++; } });
+    C().sauver();
+    return n;
+  }
+  function annulerToutes() {
+    const e = etatProjet();
+    const n = Object.keys(e.appliquees).length;
+    e.appliquees = {};
+    C().sauver();
+    return n;
+  }
+
+  /* plier / déplier : par fiche, ou toutes à la fois */
+  function estOuverte(id) {
+    if (Object.prototype.hasOwnProperty.call(vue.ouverts, id)) return !!vue.ouverts[id];
+    return vue.toutOuvert;   /* par défaut : fiches pliées, la liste reste lisible */
+  }
+  function basculerOuverte(id) {
+    vue.ouverts[id] = !estOuverte(id);
+    return vue.ouverts[id];
+  }
+  function toutPlier(valeur) {
+    vue.toutOuvert = !!valeur;
+    vue.ouverts = {};
+    return vue.toutOuvert;
+  }
+  /* ouverture ciblée (utilisée par l'audit : « aller au point de contrôle ») */
+  function ouvrir(id) {
+    if (!parId(id)) return false;
+    vue.toutOuvert = false;
+    vue.ouverts[id] = true;
+    rendre();
+    return true;
+  }
   function appliquees() { return appliqueesIds().map(parId).filter(Boolean); }
 
   /* Points de contrôle restant à traiter pour les compétences appliquées :
@@ -4741,7 +5035,7 @@ App.skills = (function () {
           ${COMPETENCES.length} compétences disponibles, en format ouvert <b>Agent Skills</b> : chacune apporte sa méthode,
           ses formules, ses points de contrôle et ses ratios. Ce sont les mêmes fiches que le dépôt
           <code>skills/</code> — utilisables par un agent (Claude Code, Copilot, Cursor, Codex, Gemini) comme par un humain.
-          <b>${nbApp}</b> compétence${nbApp > 1 ? 's' : ''} appliquée${nbApp > 1 ? 's' : ''} à ce projet.
+          <b>${nbApp}</b> compétence${nbApp > 1 ? 's' : ''} sélectionnée${nbApp > 1 ? 's' : ''} sur ${COMPETENCES.length} pour ce projet.
         </div>
         <div class="rangée">
           <input id="sk-recherche" placeholder="Rechercher (ex. fondation, PMR, planning…)" value="${ech(filtre.texte)}" style="max-width:320px">
@@ -4751,6 +5045,10 @@ App.skills = (function () {
           </select>
           <label class="sk-inline"><input type="checkbox" id="sk-seulement" ${filtre.seulement ? 'checked' : ''}> Seulement les appliquées</label>
           <button class="btn btn-grand btn-petit" id="sk-sugg">✨ Appliquer les suggestions</button>
+          <button class="btn btn-grand btn-petit" id="sk-tout">✓ Appliquer toutes</button>
+          <button class="btn btn-petit" id="sk-rien">✕ Annuler toutes</button>
+          <button class="btn btn-petit" id="sk-plier">⊟ Tout plier</button>
+          <button class="btn btn-petit" id="sk-deplier">⊞ Tout déplier</button>
           <button class="btn btn-petit" id="sk-export">⬇ Fiches (Markdown)</button>
         </div>
         ${nbApp ? `<div class="sk-barre"><div class="sk-barre-in" style="width:${Math.round(appliquees().reduce((s, c) => s + avancement(c.id).pct, 0) / (nbApp || 1))}%"></div></div>
@@ -4774,6 +5072,18 @@ App.skills = (function () {
       App.ui.toast(n ? (n + ' compétence' + (n > 1 ? 's' : '') + ' appliquée' + (n > 1 ? 's' : '') + ' au projet')
                       : 'Toutes les compétences pertinentes sont déjà appliquées');
     };
+    zone.querySelector('#sk-tout').onclick = () => {
+      const n = appliquerToutes();
+      rendre();
+      App.ui.toast(n ? n + ' compétence(s) appliquée(s) au projet' : 'Toutes les compétences sont déjà appliquées');
+    };
+    zone.querySelector('#sk-rien').onclick = () => {
+      const n = annulerToutes();
+      rendre();
+      App.ui.toast(n ? n + ' compétence(s) retirée(s) du projet' : 'Aucune compétence n\'était appliquée');
+    };
+    zone.querySelector('#sk-plier').onclick = () => { toutPlier(false); rendre(); };
+    zone.querySelector('#sk-deplier').onclick = () => { toutPlier(true); rendre(); };
     zone.querySelector('#sk-export').onclick = () => {
       C().telecharger(C().getProjet().nom.replace(/[^\w\-]+/g, '_') + '-competences.md', exportMarkdown(), 'text/markdown', true);
       App.ui.toast('Fiches des compétences exportées');
@@ -4793,6 +5103,16 @@ App.skills = (function () {
         rendre();
       };
     });
+    zone.querySelectorAll('[data-sel-skill]').forEach(cb => {
+      cb.onchange = () => {
+        const v = basculer(cb.dataset.selSkill, cb.checked);
+        rendre();
+        App.ui.toast(v ? 'Compétence sélectionnée' : 'Compétence retirée');
+      };
+    });
+    zone.querySelectorAll('[data-pli]').forEach(b => {
+      b.onclick = () => { basculerOuverte(b.dataset.pli); rendre(); };
+    });
     zone.querySelectorAll('[data-fiche]').forEach(b => {
       b.onclick = () => {
         const c = parId(b.dataset.fiche);
@@ -4806,22 +5126,31 @@ App.skills = (function () {
   function carte(c) {
     const est = appliquee(c.id);
     const a = avancement(c.id);
+    const ouverte = estOuverte(c.id);
     const g = { bloquant: 'sk-g-bloquant', majeur: 'sk-g-majeur', mineur: 'sk-g-mineur' };
     return `
-      <div class="sk-card${est ? ' sk-card-on' : ''}">
+      <div class="sk-card${est ? ' sk-card-on' : ''}" id="sk-card-${c.id}" data-sk="${c.id}">
         <div class="sk-tete">
+          <label class="sk-case" title="Sélectionner pour ce projet">
+            <input type="checkbox" data-sel-skill="${c.id}" ${est ? 'checked' : ''}>
+          </label>
           <div class="sk-icone">${c.icone || '📘'}</div>
           <div class="sk-titres">
-            <div class="sk-nom">${ech(c.nom)} <span class="sk-fam">${ech(c.famille)}</span></div>
+            <button class="sk-pli" data-pli="${c.id}" title="Plier / déplier la fiche">
+              <span class="sk-fleche">${ouverte ? '▾' : '▸'}</span>
+              <span class="sk-nom">${ech(c.nom)}</span>
+            </button>
+            <span class="sk-fam">${ech(c.famille)}</span>
             <div class="hint">${ech(c.resume)}</div>
             <div class="sk-lots">${(c.lots || []).map(l => `<span class="sk-lot">lot ${ech(l)}</span>`).join('')}</div>
+            ${est ? `<div class="sk-avance">${a.faits}/${a.total} points de contrôle · ${a.pct} %</div>` : ''}
           </div>
           <div class="sk-actions">
-            <button class="btn btn-petit ${est ? '' : 'btn-grand'}" data-appl="${c.id}">${est ? '✓ Appliquée' : '+ Appliquer'}</button>
+            <button class="btn btn-petit ${est ? '' : 'btn-grand'}" data-appl="${c.id}">${est ? '✓ Sélectionnée' : '+ Sélectionner'}</button>
             <button class="btn btn-petit btn-gris" data-fiche="${c.id}">⬇ Fiche</button>
           </div>
         </div>
-        ${est ? `
+        ${est && ouverte ? `
           <div class="sk-corps">
             <div class="sk-col">
               <div class="carte-sous">Méthode</div>
@@ -4848,13 +5177,16 @@ App.skills = (function () {
                 </table>` : ''}
             </div>
           </div>` : ''}
+        ${est && !ouverte ? `<div class="sk-replie">Fiche pliée — cliquez sur le titre pour voir la méthode, les contrôles et les ratios.</div>` : ''}
+        ${!est ? `<div class="sk-replie">Compétence non sélectionnée : cochez-la pour l'appliquer à ce projet (méthode, contrôles et ratios).</div>` : ''}
       </div>`;
   }
 
   return {
     liste, parId, familles, parLot, appliquee, basculer, appliquees, appliqueesIds,
     coche, basculerPoint, avancement, pointsOuverts, suggerees, appliquerSuggerees,
-    ficheMarkdown, exportMarkdown, rendre, COMPETENCES
+    ficheMarkdown, exportMarkdown, rendre, COMPETENCES,
+    appliquerToutes, annulerToutes, estOuverte, basculerOuverte, toutPlier, ouvrir
   };
 })();
 </script>
@@ -4888,6 +5220,38 @@ App.audit = (function () {
   let filtre = '';
 
   /* ---------------- collecte ---------------- */
+  /* ---------------- où corriger ? ----------------
+     Chaque constat porte sa destination : onglet + sélecteur CSS de la zone
+     (champ de saisie quand il existe). Un clic dans l'audit y emmène
+     directement, avec surlignage. */
+  const CIBLES = {
+    'Prix':        { onglet: 'base',      cible: '#base-corps' },
+    'Quantités':   { onglet: 'planmetre', cible: '#pm-bas' },
+    'Arithmétique':{ onglet: 'devis',     cible: '#dv-mod' },
+    'Fiscalité':   { onglet: 'devis',     cible: '#dv-tva' },
+    'Marge':       { onglet: 'devis',     cible: '#dv-benef' },
+    'Cohérence':   { onglet: 'planmetre', cible: '#pm-bas' },
+    'Complétude':  { onglet: 'devis',     cible: '#tab-devis .devis-lot' },
+    'Marché':      { onglet: 'docs',      cible: '#tab-docs' },
+    'Planning':    { onglet: 'planning',  cible: '#pl-debut' },
+    'Compétence':  { onglet: 'skills',    cible: '#tab-skills' },
+    'Général':     { onglet: 'depot',     cible: '#dp-nom' }
+  };
+
+  function cibleDe(x) {
+    const base = CIBLES[x.categorie] || CIBLES['Général'];
+    /* quelques cas plus précis que la catégorie */
+    if (x.lot && (x.categorie === 'Prix' || x.categorie === 'Complétude')) {
+      return { onglet: 'devis', cible: '#devis-lot-' + x.lot };
+    }
+    if (x.id === 'vide' || x.id === 'surface') return { onglet: 'planmetre', cible: '#pm-barre' };
+    if (x.id === 'planning-duree' || x.id === 'planning-fin') return { onglet: 'planning', cible: '#pl-add' };
+    if (x.id === 'skills-a-traiter' || x.id === 'skills-vide' || x.id === 'skills-peu') {
+      return { onglet: 'skills', cible: '#tab-skills' };
+    }
+    return base;
+  }
+
   function constat(o) {
     return {
       id: o.id,
@@ -5347,7 +5711,9 @@ App.audit = (function () {
             <div class="audit-groupe">
               <div class="carte-sous">${ech(g.nom)}${g.lot ? ' · lot ' + ech(g.lot) : ''}</div>
               ${g.items.map(pt => `<div class="audit-pt audit-i-${pt.gravite}">
-                <b>${pt.gravite}</b> ${ech(pt.point)}${pt.ref ? `<em>${ech(pt.ref)}</em>` : ''}</div>`).join('')}
+                <b>${pt.gravite}</b> ${ech(pt.point)}${pt.ref ? `<em>${ech(pt.ref)}</em>` : ''}
+                <button class="btn btn-petit" data-pt-skill="${ech(g.id || '')}" title="Ouvrir la compétence et cocher ce point">Traiter →</button>
+              </div>`).join('')}
             </div>`).join('')}
         </details>`;
       })()}
@@ -5361,6 +5727,9 @@ App.audit = (function () {
               ${x.constat ? `<div class="audit-detail">${ech(x.constat)}</div>` : ''}
               ${x.action ? `<div class="audit-action">→ ${ech(x.action)}</div>` : ''}
               <div class="audit-meta">${ech(x.categorie)}${x.ref ? ' · ' + ech(x.ref) : ''}</div>
+              <div class="audit-aller">
+                <button class="btn btn-petit btn-grand" data-corriger="${ech(x.id)}">Corriger →</button>
+              </div>
             </div>
           </div>`).join('')}
       </div>` : `<div class="carte arb arb-ok"><div class="arb-titre">Aucun constat sur ce filtre</div>
@@ -5369,6 +5738,22 @@ App.audit = (function () {
 
     zone.querySelectorAll('[data-grav]').forEach(b => {
       b.onclick = () => { filtre = (filtre === b.dataset.grav) ? '' : b.dataset.grav; rendre(); };
+    });
+    zone.querySelectorAll('[data-corriger]').forEach(b => {
+      b.onclick = () => {
+        const x = (dernier || []).find(z => z.id === b.dataset.corriger);
+        if (!x) return;
+        const c = cibleDe(x);
+        if (App.ui && App.ui.allerA) App.ui.allerA(c.onglet, { selecteur: c.cible });
+        else if (App.onglets) App.onglets.activer(c.onglet);
+      };
+    });
+    zone.querySelectorAll('[data-pt-skill]').forEach(b => {
+      b.onclick = () => {
+        const id = b.dataset.ptSkill;
+        if (App.skills && App.skills.ouvrir && id) App.skills.ouvrir(id);
+        if (App.ui && App.ui.allerA) App.ui.allerA('skills', { selecteur: id ? '#sk-card-' + id : '#tab-skills' });
+      };
     });
     zone.querySelector('#au-relancer').onclick = () => { filtre = ''; rendre(); App.ui.toast('Audit relancé : ' + score(dernier) + '/100'); };
     zone.querySelector('#au-md').onclick = () => {
@@ -5381,7 +5766,7 @@ App.audit = (function () {
     };
   }
 
-  return { lancer, points, score, mention, compte, rapportMarkdown, rapportCSV, rendre };
+  return { lancer, points, score, mention, compte, rapportMarkdown, rapportCSV, rendre, cibleDe, CIBLES };
 })();
 </script>
 <script>
@@ -5670,7 +6055,7 @@ App.ui = (function () {
         <div class="carte-titre">Métré — pièces détectées</div>
         <p class="hint">${p.pieces.length} pièces · ${C().fmt(ctx.surfacePlancher, 1)} m² de plancher · ${C().fmt(ctx.mlMurs, 1)} ml de murs. Cliquez sur « Repérage » pour le plan.</p>
         <table class="table"><thead><tr><th>Pièce</th><th>Type</th><th>Surface (m²)</th><th>Périmètre (ml)</th></tr></thead><tbody>
-          ${p.pieces.map(x => `<tr><td><b>${ech(x.nom)}</b></td><td>${ech(libellePiece(x.type))}</td><td>${C().fmt(x.surface, 2)}</td><td>${C().fmt(x.perimetre, 2)}</td></tr>`).join('') || '<tr><td colspan="4">Aucune pièce.</td></tr>'}
+          ${p.pieces.map(x => `<tr data-piece="${ech(x.nom)}"><td><b>${ech(x.nom)}</b></td><td>${ech(libellePiece(x.type))}</td><td>${C().fmt(x.surface, 2)}</td><td>${C().fmt(x.perimetre, 2)}</td></tr>`).join('') || '<tr><td colspan="4">Aucune pièce.</td></tr>'}
         </tbody></table>
         <div class="rangée">
           <button class="btn" id="mt-reperage">🖼 Voir le plan de repérage</button>
@@ -5678,6 +6063,7 @@ App.ui = (function () {
         </div>
         <div id="mt-zone-canvas"></div>
       </div>
+      ${detailPlan()}
       <div class="carte">
         <div class="carte-titre">Quantités par lot</div>
         <table class="table"><thead><tr><th>Lot</th><th>Ouvrage</th><th>Désignation</th><th>Unité</th><th>Qté</th><th>PU HT</th><th>Total HT</th></tr></thead><tbody>
@@ -5689,6 +6075,13 @@ App.ui = (function () {
         <table class="table"><tbody>${syn.map(s => `<tr><td><b>${ech(s[0])}</b></td><td>${ech(s[1])}</td><td>${ech(s[2])}</td></tr>`).join('')}</tbody></table>
       </div>`;
 
+    zone.querySelectorAll('[data-plan-local]').forEach(b => {
+      b.onclick = () => {
+        if (App.planMetreUi && App.planMetreUi.selectionner) App.planMetreUi.selectionner('local', b.dataset.planLocal);
+        allerA('planmetre', { selecteur: '#pm-props' });
+      };
+    });
+    zone.querySelector('#mt-plan') && (zone.querySelector('#mt-plan').onclick = () => allerA('planmetre'));
     zone.querySelector('#mt-reperage').onclick = () => {
       const z = zone.querySelector('#mt-zone-canvas');
       z.innerHTML = '<canvas id="mt-canvas" class="depot-canvas"></canvas>';
@@ -5705,6 +6098,50 @@ App.ui = (function () {
     };
   }
 
+  /* Détail du métré calculé sur le plan actif : c'est le pont demandé entre
+     l'onglet Plan et l'onglet Métré (mêmes chiffres, deux lectures). */
+  function detailPlan() {
+    const M = App.planMetre;
+    if (!M || !M.planActif) return '';
+    const plan = M.planActif();
+    const ls = (M.locaux ? M.locaux() : []);
+    if (!plan || !ls.length) {
+      return `<div class="carte">
+        <div class="carte-titre">Détail du plan</div>
+        <p class="hint">Aucun plan actif. Dessinez ou modélisez un plan dans l'onglet <b>Plan</b> :
+        les surfaces, hauteurs et ouvertures y saisies remontent ici, puis au chiffrage.</p>
+        <div class="rangée"><button class="btn btn-petit" id="mt-plan">📐 Ouvrir l'onglet Plan</button></div>
+      </div>`;
+    }
+    const rows = ls.map(l => {
+      const q = M.quantites(l);
+      return `<tr data-plan-local-tr="${l.id}">
+        <td><b>${ech(l.nom)}</b></td>
+        <td>${esc2((M.TYPES[l.type] || {}).libelle || l.type)}</td>
+        <td>${C().fmt(q.surface, 2)}</td>
+        <td>${C().fmt(q.perimetre, 2)}</td>
+        <td>${C().fmt(q.murs, 2)}</td>
+        <td>${C().fmt(q.plafond, 2)}</td>
+        <td>${C().fmt(q.plinthes, 2)}</td>
+        <td>${q.ouvertures.portes + q.ouvertures.fenetres + q.ouvertures.baies}</td>
+        <td><button class="btn btn-petit" data-plan-local="${l.id}" title="Régler ce local dans l'onglet Plan">✎ Modifier</button></td>
+      </tr>`;
+    }).join('');
+    const T = M.totauxGlobaux ? M.totauxGlobaux() : { surface: 0, murs: 0, plafond: 0, plinthes: 0 };
+    return `<div class="carte" id="mt-detail-plan">
+      <div class="carte-titre">Détail du plan — ${ech(plan.nom)}</div>
+      <p class="hint">Plan actif · échelle ${M.pxM() > 0 ? C().fmt(M.pxM(), 2) + ' px/m' : 'non définie'} ·
+      ${ls.length} local(aux) · ${C().fmt(T.surface, 2)} m² de sol. Ce sont les mêmes quantités que l'onglet Plan.</p>
+      <table class="table"><thead><tr><th>Local</th><th>Usage</th><th>Sol m²</th><th>Périm. ml</th><th>Murs m²</th><th>Plafond m²</th><th>Plinthes ml</th><th>Ouv.</th><th></th></tr></thead>
+      <tbody>${rows}</tbody></table>
+      <div class="rangée"><button class="btn btn-petit" id="mt-plan">📐 Retour au plan</button></div>
+    </div>`;
+  }
+
+  function esc2(s) {
+    return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
   function lignesQuantites() {
     const L = [];
     const ajouter = (code, o, l) => {
@@ -5717,6 +6154,40 @@ App.ui = (function () {
       n.sous.forEach(s => s.ouvrages.forEach(o => o.lignes.forEach(l => ajouter(s.lot.code, o, l))));
     });
     return L.join('') || '<tr><td colspan="7">Aucun métré. Lancez le chiffrage.</td></tr>';
+  }
+
+  /* ---------------- navigation transversale ----------------
+     Permet à l'audit, aux compétences ou au plan d'envoyer l'utilisateur
+     directement sur la zone à corriger : onglet + élément surligné. */
+  function surligner(selecteur, opacite) {
+    const el = typeof selecteur === 'string' ? document.querySelector(selecteur) : selecteur;
+    if (!el) return false;
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    el.classList.add('surligne');
+    setTimeout(() => el.classList.remove('surligne'), 2800);
+    const champ = el.matches('input,select,textarea') ? el : el.querySelector('input,select,textarea');
+    if (champ && opacite !== false) { try { champ.focus({ preventScroll: true }); } catch (e) { /* ignoré */ } }
+    return true;
+  }
+
+  function allerA(nom, opts) {
+    opts = opts || {};
+    const etendus = { planmetre: 1, skills: 1, audit: 1 };
+    try {
+      if (etendus[nom] && App.onglets && App.onglets.activer) App.onglets.activer(nom);
+      else activerTab(nom);
+    } catch (e) { console.warn('Navigation impossible vers ' + nom, e); }
+    if (opts.ouvrir && App.skills && App.skills.ouvrir) {
+      try { App.skills.ouvrir(opts.ouvrir); } catch (e) { /* ignoré */ }
+    }
+    const cible = opts.selecteur || null;
+    if (!cible) return true;
+    const essais = [80, 320, 700];
+    essais.forEach((delai, i) => setTimeout(() => {
+      if (surligner(cible, opts.focus)) essais.forEach(t => clearTimeout(t));
+      else if (i === essais.length - 1) console.warn('Cible introuvable : ' + cible);
+    }, delai));
+    return true;
   }
 
   function libellePiece(t) {
@@ -5751,7 +6222,7 @@ App.ui = (function () {
       <div class="carte">
         <div class="carte-titre">Chiffrage par lot (DPGF)</div>
         ${C().devisParLot().map(n => `
-          <div class="devis-lot">
+          <div class="devis-lot" id="devis-lot-${n.lot.code}" data-lot="${n.lot.code}">
             <div class="devis-lot-tete"><span class="pastille" style="background:${n.lot.couleur}"></span>
               <b>${ech(n.lot.code)} — ${ech(n.lot.nom)}</b><span class="devis-lot-total">${C().fmt(n.total, 2)} €</span></div>
             <table class="table"><thead><tr><th>Ouvrage</th><th>Désignation</th><th>Unité</th><th>Qté</th><th>PU HT</th><th>Total HT</th></tr></thead><tbody>
@@ -5796,6 +6267,7 @@ App.ui = (function () {
             <div class="arb-titre">${a.niveau === 'ok' ? '✅' : a.niveau === 'alerte' ? '⚠️' : 'ℹ️'} ${ech(a.titre)}</div>
             <div class="arb-detail">${ech(a.detail)}</div>
             <div class="arb-action">→ ${ech(a.action)}</div>
+            ${a.niveau !== 'ok' ? `<div class="arb-aller"><button class="btn btn-petit" data-arb-onglet="${ech(a.onglet || 'devis')}" data-arb-cible="${ech(a.cible || '')}">Aller à la zone à régler →</button></div>` : ''}
           </div>`).join('')}</div>
       </div>
       <div class="carte">
@@ -5809,6 +6281,10 @@ App.ui = (function () {
         <div class="rangée"><button class="btn" id="ar-eq">▶ Lancer le groupe complet</button></div>
         <div id="ar-eq-zone"></div>
       </div>`;
+    zone.querySelectorAll('[data-arb-onglet]').forEach(b => {
+      b.onclick = () => allerA(b.dataset.arbOnglet || b.getAttribute('data-arb-onglet'),
+        { selecteur: b.getAttribute('data-arb-cible') || null });
+    });
     zone.querySelector('#ar-eq').onclick = () => {
       App.equipe.produireTous();
       zone.querySelector('#ar-eq-zone').innerHTML = App.equipe.historique().slice(0, 8).map(x =>
@@ -5850,7 +6326,7 @@ App.ui = (function () {
     activerTab('depot');
   }
 
-  return { init, activerTab, rafraichir, toast, renderDepot, renderMetre, renderDevis, renderArbitrage, majHeader };
+  return { init, activerTab, rafraichir, toast, allerA, surligner, renderDepot, renderMetre, renderDevis, renderArbitrage, majHeader };
 })();
 </script>
 <script>
@@ -5917,7 +6393,7 @@ App.main = (function () {
 /* ===== js/liaison.js ==========================================================
    BatiChif — le chef d'orchestre des onglets
 
-   Un seul plan fait foi : celui chargé dans « Plan & métré ». Ce module le
+   Un seul plan fait foi : celui chargé dans l'onglet « Plan ». Ce module le
    déclare comme plan actif du projet, synchronise les pièces, puis lance le
    **chiffrage par défaut** : les agents métier produisent leur lot, et les
    indivisibles que le plan ne dessine pas (interrupteurs, prises, plinthes,
@@ -6136,7 +6612,7 @@ App.liaison = (function () {
     const etatTxt = nomPlan
       ? '<b>Plan actif :</b> ' + ech(nomPlan) + (e.locaux ? ' · ' + e.locaux + ' local(aux)' : '') +
         ' · ' + C().fmt(e.surface, 2) + ' m²' + (e.echelle ? ' · ' + C().fmt(e.echelle, 1) + ' px/m' : '')
-      : '<b>Aucun plan actif</b> — chargez un plan dans « Plan & métré » ou générez la démo';
+      : '<b>Aucun plan actif</b> — ouvrez l\'onglet « Plan » (fichier, plan vierge ou démo)';
     const chTxt = ch
       ? '<b>Chiffrage par défaut :</b> ' + C().fmt(ch.ht, 2) + ' € HT · ' + ch.ouvrages + ' ouvrages' +
         (ch.indivisibles ? ' · ' + ch.indivisibles + ' indivisible(s) ajouté(s)' : '') +
@@ -6153,7 +6629,7 @@ App.liaison = (function () {
         <span class="lb-pousse"></span>
         <div class="lb-actions">
           <button class="btn btn-grand btn-petit" data-lb="chiffrer">⚡ Chiffrage par défaut</button>
-          <button class="btn btn-petit" data-lb="plan">📐 Plan & métré</button>
+          <button class="btn btn-petit" data-lb="plan">📐 Plan</button>
           ${nomPlan ? '' : '<button class="btn btn-petit" data-lb="demo">🧪 Démo</button>'}
         </div>
       </div>`;
@@ -6342,7 +6818,9 @@ App.planMetreUi = (function () {
     historique: [],
     futur: [],
     glisse: null,
-    sectionParams: 'affaire'
+    sectionParams: 'affaire',
+    /* panneaux repliables : quand tout est fermé, il ne reste que le plan */
+    panneaux: { gauche: true, droite: true, bas: false }
   };
 
   const r2 = (n) => new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(num(n, 0));
@@ -6473,9 +6951,10 @@ App.planMetreUi = (function () {
   }
 
   /* fond blanc quand aucun plan n'est chargé : le dessin reste possible */
-  function fondBlanc() {
+  function fondBlanc(force) {
     const cv = document.getElementById('pm-canvas');
-    if (!cv || cv.width) return;
+    if (!cv) return;
+    if (cv.width && !force) return;
     /* on reprend les dimensions du plan mémorisé : les annotations restent cadrées */
     const pages = M().etat().pages || [];
     const pg = pages[ui.page];
@@ -6483,9 +6962,19 @@ App.planMetreUi = (function () {
     cv.width = ui.plan.w; cv.height = ui.plan.h;
     const ctx = cv.getContext('2d');
     ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);
-    ctx.strokeStyle = '#eef2f7'; ctx.lineWidth = 1;
-    for (let x = 0; x < cv.width; x += 100) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, cv.height); ctx.stroke(); }
-    for (let y = 0; y < cv.height; y += 100) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(cv.width, y); ctx.stroke(); }
+    /* grille métrique quand l'échelle est connue : on modélise « au mètre »
+       sans plan, chaque carreau = 1 m (trait fort tous les 5 m) */
+    const pas = M().pxM() > 0 ? M().pxM() : 100;
+    for (let i = 0, x = 0; x <= cv.width; i++, x = i * pas) {
+      const fort = M().pxM() > 0 && i % 5 === 0;
+      ctx.strokeStyle = fort ? '#dbe4ee' : '#eef2f7'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(Math.round(x) + 0.5, 0); ctx.lineTo(Math.round(x) + 0.5, cv.height); ctx.stroke();
+    }
+    for (let i = 0, y = 0; y <= cv.height; i++, y = i * pas) {
+      const fort = M().pxM() > 0 && i % 5 === 0;
+      ctx.strokeStyle = fort ? '#dbe4ee' : '#eef2f7'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(0, Math.round(y) + 0.5); ctx.lineTo(cv.width, Math.round(y) + 0.5); ctx.stroke();
+    }
     appliquerTaille();
   }
 
@@ -6506,7 +6995,7 @@ App.planMetreUi = (function () {
       <div class="pm">
         <div class="pm-barre" id="pm-barre"></div>
         <input type="file" id="pm-fichier" accept="application/pdf,image/*" hidden>
-        <div class="pm-corps">
+        <div class="pm-corps" id="pm-corps">
           <aside class="pm-panneau pm-gauche" id="pm-arbo"></aside>
           <div class="pm-scene" id="pm-scene">
             <div class="pm-vide" id="pm-vide"></div>
@@ -6586,7 +7075,14 @@ App.planMetreUi = (function () {
       <span class="pm-sep"></span>
       <button class="btn btn-petit" id="pm-annuler" ${ui.historique.length ? '' : 'disabled'}>↶</button>
       <button class="btn btn-petit" id="pm-retablir" ${ui.futur.length ? '' : 'disabled'}>↷</button>
+      <span class="pm-vue">
+        <button class="btn btn-petit pm-bascule${ui.panneaux.gauche ? ' on' : ''}" id="pm-pan-gauche" title="Afficher / masquer la liste des locaux">◧ Locaux</button>
+        <button class="btn btn-petit pm-bascule${ui.panneaux.droite ? ' on' : ''}" id="pm-pan-droite" title="Afficher / masquer les propriétés">◨ Propriétés</button>
+        <button class="btn btn-petit pm-bascule${ui.panneaux.bas ? ' on' : ''}" id="pm-pan-bas" title="Afficher / masquer les tableaux de quantités">▤ Tableaux</button>
+        <button class="btn btn-petit" id="pm-pan-seul" title="Ne garder que le plan (F)">⛶ Plan seul</button>
+      </span>
       <span class="pm-pousse"></span>
+      <button class="btn btn-petit" id="pm-vierge" title="Modéliser un plan sans fichier : grille au mètre">＋ Plan vierge</button>
       <button class="btn btn-petit" id="pm-demo">🧪 Démo</button>
       <button class="btn btn-grand btn-petit" id="pm-defaut">⚡ Chiffrage par défaut</button>
       <button class="btn btn-petit" id="pm-params">⚙ Paramètres du plan (DCE)</button>
@@ -6612,6 +7108,17 @@ App.planMetreUi = (function () {
     $('#pm-ajuster').onclick = () => ajuster();
     $('#pm-annuler').onclick = () => { if (annuler()) toast('Annulé'); };
     $('#pm-retablir').onclick = () => { if (retablir()) toast('Rétabli'); };
+    const replier = () => { majPanneaux(); majBarre(); setTimeout(ajuster, 60); };
+    $('#pm-pan-gauche').onclick = () => { ui.panneaux.gauche = !ui.panneaux.gauche; replier(); };
+    $('#pm-pan-droite').onclick = () => { ui.panneaux.droite = !ui.panneaux.droite; replier(); };
+    $('#pm-pan-bas').onclick = () => { ui.panneaux.bas = !ui.panneaux.bas; replier(); };
+    $('#pm-pan-seul').onclick = () => {
+      const seul = ui.panneaux.gauche || ui.panneaux.droite || ui.panneaux.bas;
+      ui.panneaux = { gauche: !seul, droite: !seul, bas: !seul };
+      replier();
+      toast(seul ? 'Plan seul : panneaux repliés' : 'Panneaux réaffichés');
+    };
+    $('#pm-vierge').onclick = () => ouvrirPlanVierge();
     $('#pm-params').onclick = () => ouvrirParams('affaire');
     $('#pm-demo').onclick = () => lancerDemo();
     $('#pm-defaut').onclick = () => lancerChiffrageDefaut();
@@ -6630,11 +7137,117 @@ App.planMetreUi = (function () {
           <div class="hint">PDF (multi-pages) ou image. Les annotations sont conservées dans le projet ;
           après un rechargement, il suffit de recharger le même plan.<br>
           Sans plan, vous pouvez tout de même saisir les paramètres et les locaux à la main.</div>
-          <button class="btn btn-grand btn-petit" id="pm-vide-charger">📂 Charger un plan</button>
+          <div class="rangée" style="justify-content:center;gap:8px">
+            <button class="btn btn-grand btn-petit" id="pm-vide-charger">📂 Charger un plan</button>
+            <button class="btn btn-petit" id="pm-vide-vierge">＋ Modéliser sans plan</button>
+          </div>
         </div>` : '';
       const b = document.getElementById('pm-vide-charger');
       if (b) b.onclick = () => document.getElementById('pm-fichier').click();
+      const bv = document.getElementById('pm-vide-vierge');
+      if (bv) bv.onclick = () => ouvrirPlanVierge();
     }
+  }
+
+  /* ---------------- panneaux repliables ---------------- */
+  function majPanneaux() {
+    const c = document.getElementById('pm-corps');
+    if (c) {
+      c.classList.toggle('pm-sans-gauche', !ui.panneaux.gauche);
+      c.classList.toggle('pm-sans-droite', !ui.panneaux.droite);
+    }
+    const b = document.getElementById('pm-bas');
+    if (b) b.classList.toggle('pm-cache', !ui.panneaux.bas);
+  }
+
+  function ouvrirPanneau(nom) {
+    if (!nom) return;
+    ui.panneaux[nom] = true;
+    majPanneaux();
+  }
+
+  /* ---------------- modéliser un plan sans fichier ---------------- */
+  function ouvrirPlanVierge() {
+    const modale = conteneurModale();
+    modale.hidden = false;
+    const e = M().etat();
+    modale.innerHTML = `
+      <div class="pm-modale-fond" data-fermer></div>
+      <div class="pm-modale-boite pm-modale-compact" role="dialog" aria-label="Créer un plan vierge">
+        <div class="pm-modale-tete">
+          <b>＋ Modéliser un plan sans fichier</b>
+          <button class="btn btn-petit" data-fermer>✕</button>
+        </div>
+        <div class="pm-modale-corps">
+          <p class="hint">Pour les affaires sans plan numérique : on travaille sur une grille au mètre.
+          Dessinez ensuite les pièces à la souris (outil <b>Pièce</b>), chaque carreau valant 1 m.</p>
+          <div class="pm-g3">
+            <label>Largeur du bâtiment (m)<input id="pv-largeur" type="number" step="0.5" min="2" value="12"></label>
+            <label>Profondeur (m)<input id="pv-hauteur" type="number" step="0.5" min="2" value="9"></label>
+            <label>Échelle de travail (px/m)<input id="pv-pxm" type="number" step="1" min="10" max="300" value="${M().pxM() > 0 ? Math.round(M().pxM()) : 50}"></label>
+          </div>
+          <label>Nom du plan<input id="pv-nom" value="${ech((e.dce && e.dce.affaire) ? 'Plan — ' + e.dce.affaire : 'Plan modélisé')}"></label>
+          <div class="pm-actions">
+            <button class="btn btn-grand" id="pv-creer">Créer le plan et dessiner</button>
+          </div>
+          <p class="hint">Un plan vierge remplace le fond de plan : les annotations déjà saisies sont conservées
+          et restent cadrées sur la nouvelle grille.</p>
+        </div>
+      </div>`;
+    modale.querySelectorAll('[data-fermer]').forEach(b => { b.onclick = fermerParams; });
+    modale.querySelector('#pv-creer').onclick = () => {
+      creerPlanVierge({
+        largeur: num(modale.querySelector('#pv-largeur').value, 12),
+        hauteur: num(modale.querySelector('#pv-hauteur').value, 9),
+        pxm: num(modale.querySelector('#pv-pxm').value, 50),
+        nom: modale.querySelector('#pv-nom').value.trim()
+      });
+    };
+  }
+
+  function creerPlanVierge(opts) {
+    opts = opts || {};
+    const largeur = Math.max(2, num(opts.largeur, 12));
+    const hauteur = Math.max(2, num(opts.hauteur, 9));
+    const pxm = Math.max(10, num(opts.pxm, 50));
+    const w = Math.round(largeur * pxm);
+    const h = Math.round(hauteur * pxm);
+    avant();
+    ui.doc = null;
+    ui.page = 0;
+    ui.plan = { w: w, h: h };
+    ui.nomFichier = opts.nom || 'Plan vierge ' + largeur + ' × ' + hauteur + ' m';
+    const e = M().etat();
+    e.pages = [{ n: 1, w: w, h: h, vierge: true }];
+    if (!e.etages.length) M().ajouterEtage('Rez-de-chaussée', 0);
+    M().echelleDirecte(pxm);
+    M().definirPlanActif(ui.nomFichier, e.pages);
+    M().sauver();
+    fermerParams();
+    const cv = document.getElementById('pm-canvas');
+    if (cv) { cv.width = w; cv.height = h; }
+    fondBlanc(true);
+    ui.outil = 'piece';
+    ui.trace = [];
+    rendre();
+    ajuster();
+    toast('Plan vierge prêt : grille au mètre, dessinez les pièces');
+    return { largeur: largeur, hauteur: hauteur, pxm: pxm, w: w, h: h, nom: ui.nomFichier };
+  }
+
+  /* sélection programmée d'un élément (utilisée par l'onglet Métré) */
+  function selectionner(type, id) {
+    if (!type || !id) return false;
+    const e = M().etat();
+    if (type === 'local' && !M().local(id)) return false;
+    if (type === 'lineaire' && !e.lineaires.find(x => x.id === id)) return false;
+    if (type === 'point' && !e.points.find(x => x.id === id)) return false;
+    ui.sel = { type: type, id: id };
+    ouvrirPanneau('droite');
+    majProprietes(); majOverlay(); majArbo();
+    const sc = document.getElementById('pm-scene');
+    if (sc) sc.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    return true;
   }
 
   function ajuster() {
@@ -6785,6 +7398,8 @@ App.planMetreUi = (function () {
             ${etages.map(x => `<option value="${x.id}"${l.etageId === x.id ? ' selected' : ''}>${ech(x.nom)}</option>`).join('')}
           </select>
         </label>
+        <details class="pm-acc" open>
+        <summary>Dimensions et finitions</summary>
         <div class="pm-duo">
           <label>HSP (m)<input data-ch="hsp" type="number" step="0.01" min="0" value="${num(l.hsp, 2.5)}"></label>
           <label>Chauffage (W/m²)<input data-ch="wm2" type="number" step="1" min="0" value="${num(l.wm2, 50)}"></label>
@@ -6798,15 +7413,19 @@ App.planMetreUi = (function () {
           </label>
         </div>
         <label class="pm-case"><input type="checkbox" data-ch="plinthe" ${l.plinthe ? 'checked' : ''}> Plinthes dans ce local</label>
+        </details>
 
-        <div class="carte-sous">Ouvertures (déduites des murs)</div>
+        <details class="pm-acc" open>
+        <summary>Ouvertures (déduites des murs)</summary>
         <div class="pm-trio">
           <label>Portes<input data-ch="ouv" data-ouv="portes" type="number" min="0" step="1" value="${num((l.ouvertures || {}).portes, 0)}"></label>
           <label>Fenêtres<input data-ch="ouv" data-ouv="fenetres" type="number" min="0" step="1" value="${num((l.ouvertures || {}).fenetres, 0)}"></label>
           <label>Baies<input data-ch="ouv" data-ouv="baies" type="number" min="0" step="1" value="${num((l.ouvertures || {}).baies, 0)}"></label>
         </div>
+        </details>
 
-        <div class="carte-sous">Utilités</div>
+        <details class="pm-acc">
+        <summary>Utilités (prises, points d'eau, VMC)</summary>
         <div class="pm-trio">
           <label>Prises<input data-ch="uit" data-uit="prises" type="number" min="0" step="1" value="${num((l.uit || {}).prises, 0)}"></label>
           <label>Lumineux<input data-ch="uit" data-uit="lumieres" type="number" min="0" step="1" value="${num((l.uit || {}).lumieres, 0)}"></label>
@@ -6816,7 +7435,12 @@ App.planMetreUi = (function () {
           <label>Évacuations<input data-ch="uit" data-uit="evac" type="number" min="0" step="1" value="${num((l.uit || {}).evac, 0)}"></label>
           <label>Bouches VMC<input data-ch="uit" data-uit="vmc" type="number" min="0" step="1" value="${num((l.uit || {}).vmc, 0)}"></label>
         </div>
+        </details>
+
+        <details class="pm-acc">
+        <summary>Note de métré</summary>
         <label>Note<textarea data-ch="note" rows="2">${ech(l.note || '')}</textarea></label>
+        </details>
       </div>
 
       <div class="pm-mesures">
@@ -6827,6 +7451,8 @@ App.planMetreUi = (function () {
         <div><span>Plinthes</span><b>${l.plinthe ? (M().pxM() > 0 ? r2(q.plinthes) + ' ml' : '—') : '—'}</b></div>
         <div><span>Chauffage</span><b>${r2(q.chauffageKW)} kW</b></div>
       </div>
+
+      ${pontMetre(l, q)}
 
       <div class="pm-actions">
         <button class="btn btn-petit" data-act="dupliquer">⧉ Dupliquer</button>
@@ -6858,6 +7484,10 @@ App.planMetreUi = (function () {
         majArbo(); majProprietes(); majTableaux(); majOverlay();
       };
     });
+    const versMetre = z.querySelector('#pm-vers-metre');
+    if (versMetre) versMetre.onclick = () => {
+      if (App.ui && App.ui.allerA) App.ui.allerA('metre', { selecteur: '#mt-detail-plan' });
+    };
     z.querySelectorAll('[data-act]').forEach(b => {
       b.onclick = () => {
         if (b.dataset.act === 'dupliquer') { avant(); const c = M().dupliquerLocal(l.id); if (c) { ui.sel = { type: 'local', id: c.id }; rendre(); } }
@@ -6873,6 +7503,35 @@ App.planMetreUi = (function () {
         }
       };
     });
+  }
+
+  /* ce que ce local exige au métré : la même lecture que l'onglet Métré */
+  function pontMetre(l, q) {
+    const e = M().etat();
+    const h = e.hyp;
+    const sol = (M().SOLS.find(x => x.code === l.sol) || {}).libelle || l.sol || '—';
+    const mur = (M().MURS.find(x => x.code === l.mur) || {}).libelle || l.mur || '—';
+    const k = M().pxM() > 0;
+    const ligne = (libelle, valeur, unite) => `<tr><td>${ech(libelle)}</td><td><b>${valeur}</b> ${unite}</td></tr>`;
+    const faïence = l.mur === 'faience' ? Math.min(num(l.hsp, h.hsp), num(h.hFaience, 2)) * q.perimetre : 0;
+    const ouv = q.ouvertures.portes + q.ouvertures.fenetres + q.ouvertures.baies;
+    return `
+      <details class="pm-acc pm-pont" open>
+        <summary>Éléments de métré de ce local</summary>
+        <table class="pm-tab-pont"><tbody>
+          ${ligne('Sol — ' + sol, k ? r2(q.surface) : '—', 'm²')}
+          ${ligne('Murs — ' + mur, k ? r2(q.murs) : '—', 'm²')}
+          ${ligne('Plafond', k ? r2(q.plafond) : '—', 'm²')}
+          ${ligne('Plinthes', l.plinthe && k ? r2(q.plinthes) : '—', 'ml')}
+          ${faïence > 0 ? ligne('Faïence (' + r2(num(h.hFaience, 2)) + ' m)', r2(faïence), 'm²') : ''}
+          ${ligne('Ouvertures à déduire', ouv + ' · ' + r2(q.deduit), 'm²')}
+          ${ligne('Prises / lumineux', num((l.uit || {}).prises, 0) + ' / ' + num((l.uit || {}).lumieres, 0), 'u')}
+          ${ligne("Points d'eau / évac.", num((l.uit || {}).eau, 0) + ' / ' + num((l.uit || {}).evac, 0), 'u')}
+          ${ligne('Chauffage', r2(q.chauffageKW), 'kW')}
+        </tbody></table>
+        <div class="hint">Ces valeurs alimentent l'onglet Métré puis le chiffrage (plinthes, faïence, prises…).</div>
+        <button class="btn btn-petit" id="pm-vers-metre">→ Voir dans Métré</button>
+      </details>`;
   }
 
   function propsLineaire(z, li) {
@@ -7338,8 +7997,8 @@ App.planMetreUi = (function () {
           <button class="btn btn-petit" data-fermer>✕</button>
         </div>
         <div class="pm-modale-corps">
-          <section>
-            <h4>1. Affaire (données du DCE)</h4>
+          <details class="pm-acc-sec" open>
+            <summary class="pm-sec-titre">1. Affaire (données du DCE)</summary>
             <div class="pm-g2">
               <label>Affaire<input data-dce="affaire" value="${ech(d.affaire)}" placeholder="Ex. Maison R+1 — 120 m²"></label>
               <label>Référence / marché<input data-dce="reference" value="${ech(d.reference)}" placeholder="Ex. 2026-014"></label>
@@ -7355,10 +8014,10 @@ App.planMetreUi = (function () {
               <label>Maître d'œuvre / BET<input data-dce="maitreOeuvre" value="${ech(d.maitreOeuvre)}"></label>
             </div>
             <label>Observations reprises dans la note<textarea data-dce="notes" rows="2">${ech(d.notes)}</textarea></label>
-          </section>
+          </details>
 
-          <section>
-            <h4>2. Échelle du plan</h4>
+          <details class="pm-acc-sec" open>
+            <summary class="pm-sec-titre">2. Échelle du plan</summary>
             <div class="pm-echelle">
               <div>
                 <div class="pm-etat ${M().pxM() > 0 ? 'ok' : 'ko'}">
@@ -7385,10 +8044,10 @@ App.planMetreUi = (function () {
                 </ul>
               </div>
             </div>
-          </section>
+          </details>
 
-          <section>
-            <h4>3. Hypothèses de métré</h4>
+          <details class="pm-acc-sec">
+            <summary class="pm-sec-titre">3. Hypothèses de métré</summary>
             <div class="pm-g3">
               <label>HSP par défaut (m)<input data-hyp="hsp" type="number" step="0.01" min="0" value="${num(h.hsp, 2.5)}"></label>
               <label>Hauteur de plinthe (m)<input data-hyp="hPlinthe" type="number" step="0.01" min="0" value="${num(h.hPlinthe, 0.1)}"></label>
@@ -7412,16 +8071,16 @@ App.planMetreUi = (function () {
               <label>TVA (%)<input data-hyp="tva" type="number" step="0.1" min="0" value="${num(h.tva, 20)}"></label>
               <label>Décimales<input data-hyp="decimals" type="number" step="1" min="0" max="3" value="${num(h.decimals, 2)}"></label>
             </div>
-          </section>
+          </details>
 
-          <section>
-            <h4>4. Remise à zéro</h4>
+          <details class="pm-acc-sec">
+            <summary class="pm-sec-titre">4. Remise à zéro</summary>
             <p class="hint">Ces actions ne touchent pas aux prix validés ni aux ouvrages déjà envoyés au chiffrage.</p>
             <div class="pm-actions">
               <button class="btn btn-petit" id="pm-reset-pu2">↺ Remettre les P.U par défaut</button>
               <button class="btn btn-petit pm-danger" id="pm-vider">🗑 Vider le métré (étages, locaux, linéaires)</button>
             </div>
-          </section>
+          </details>
         </div>
         <div class="pm-modale-pied">
           <span class="hint">Les paramètres sont enregistrés avec le projet.</span>
@@ -7657,6 +8316,7 @@ App.planMetreUi = (function () {
     if (!zone) return;
     if (!zone.querySelector('.pm')) construire(zone);
     fondBlanc();
+    majPanneaux();
     majBarre();
     majArbo();
     majProprietes();
@@ -7672,6 +8332,7 @@ App.planMetreUi = (function () {
     rendre, ouvrirParams, fermerParams, exporterPDF, apercuNote,
     chargerFichier, rendrePage, annuler, retablir,
     dessinerDemo, lancerDemo, lancerChiffrageDefaut, apercuChiffrage,
+    creerPlanVierge, ouvrirPlanVierge, majPanneaux, ouvrirPanneau, selectionner,
     get etatUi() { return ui; }
   };
 })();
@@ -7685,7 +8346,7 @@ App.planMetreUi = (function () {
    le bouton est créé dans #onglets, la section dans #tabs, et le rendu est
    branché sur App.ui / App.onglets.
 
-   Utilisé par js/plan-metre-ui.js (« Plan & métré »), js/skills.js (« Compétences »)
+   Utilisé par js/plan-metre-ui.js (« Plan »), js/skills.js (« Compétences »)
    et js/audit.js (« Audit »).
    ============================================================================ */
 window.App = window.App || {};
@@ -7731,13 +8392,20 @@ App.onglets = (function () {
         zone.appendChild(s);
       }
     });
+    /* l'onglet Plan vient AVANT Métré : on dessine le plan, puis on vérifie
+       les quantités. Les onglets venant des modules sont ajoutés en fin de nav,
+       on replace donc les deux boutons dans l'ordre du métier. */
+    const plan = nav.querySelector('.tab-btn[data-tab="planmetre"]');
+    const metre = nav.querySelector('.tab-btn[data-tab="metre"]');
+    if (plan && metre) nav.insertBefore(plan, metre);
+
     /* quelques onglets supplémentaires tiennent mal sur une hauteur d'écran :
        la nav est déjà défilante (overflow-y: auto) */
   }
 
   function init() {
     /* enregistrement des onglets fournis par les modules présents */
-    if (App.planMetreUi && App.planMetreUi.rendre) ajouter('planmetre', '📐 Plan & métré', App.planMetreUi.rendre);
+    if (App.planMetreUi && App.planMetreUi.rendre) ajouter('planmetre', '📐 Plan', App.planMetreUi.rendre);
     if (App.skills && App.skills.rendre) ajouter('skills', '🧠 Compétences', App.skills.rendre);
     if (App.audit && App.audit.rendre) ajouter('audit', '🔍 Audit', App.audit.rendre);
 

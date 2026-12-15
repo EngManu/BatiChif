@@ -20,6 +20,7 @@ App.skills = (function () {
   'use strict';
 
   const C = () => App.core;
+  const vue = { ouverts: {}, toutOuvert: false };
 
   /* Rempli par build.py depuis src/data/competences/*.json */
   const COMPETENCES = /*__COMPETENCES__*/[];
@@ -52,6 +53,7 @@ App.skills = (function () {
   }
   function appliquee(id) { return !!etatProjet().appliquees[id]; }
   function basculer(id, valeur) {
+    if (!id || !parId(id)) return false;
     const e = etatProjet();
     const v = (valeur == null) ? !e.appliquees[id] : !!valeur;
     if (v) e.appliquees[id] = new Date().toISOString().slice(0, 10);
@@ -75,6 +77,46 @@ App.skills = (function () {
     return { faits: faits, total: total, pct: total ? Math.round(faits * 100 / total) : 0 };
   }
   function appliqueesIds() { return Object.keys(etatProjet().appliquees); }
+
+  /* appliquer ou retirer TOUTES les compétences d'un coup */
+  function appliquerToutes() {
+    const e = etatProjet();
+    const jour = new Date().toISOString().slice(0, 10);
+    let n = 0;
+    COMPETENCES.forEach(c => { if (!e.appliquees[c.id]) { e.appliquees[c.id] = jour; n++; } });
+    C().sauver();
+    return n;
+  }
+  function annulerToutes() {
+    const e = etatProjet();
+    const n = Object.keys(e.appliquees).length;
+    e.appliquees = {};
+    C().sauver();
+    return n;
+  }
+
+  /* plier / déplier : par fiche, ou toutes à la fois */
+  function estOuverte(id) {
+    if (Object.prototype.hasOwnProperty.call(vue.ouverts, id)) return !!vue.ouverts[id];
+    return vue.toutOuvert;   /* par défaut : fiches pliées, la liste reste lisible */
+  }
+  function basculerOuverte(id) {
+    vue.ouverts[id] = !estOuverte(id);
+    return vue.ouverts[id];
+  }
+  function toutPlier(valeur) {
+    vue.toutOuvert = !!valeur;
+    vue.ouverts = {};
+    return vue.toutOuvert;
+  }
+  /* ouverture ciblée (utilisée par l'audit : « aller au point de contrôle ») */
+  function ouvrir(id) {
+    if (!parId(id)) return false;
+    vue.toutOuvert = false;
+    vue.ouverts[id] = true;
+    rendre();
+    return true;
+  }
   function appliquees() { return appliqueesIds().map(parId).filter(Boolean); }
 
   /* Points de contrôle restant à traiter pour les compétences appliquées :
@@ -254,7 +296,7 @@ App.skills = (function () {
           ${COMPETENCES.length} compétences disponibles, en format ouvert <b>Agent Skills</b> : chacune apporte sa méthode,
           ses formules, ses points de contrôle et ses ratios. Ce sont les mêmes fiches que le dépôt
           <code>skills/</code> — utilisables par un agent (Claude Code, Copilot, Cursor, Codex, Gemini) comme par un humain.
-          <b>${nbApp}</b> compétence${nbApp > 1 ? 's' : ''} appliquée${nbApp > 1 ? 's' : ''} à ce projet.
+          <b>${nbApp}</b> compétence${nbApp > 1 ? 's' : ''} sélectionnée${nbApp > 1 ? 's' : ''} sur ${COMPETENCES.length} pour ce projet.
         </div>
         <div class="rangée">
           <input id="sk-recherche" placeholder="Rechercher (ex. fondation, PMR, planning…)" value="${ech(filtre.texte)}" style="max-width:320px">
@@ -264,6 +306,10 @@ App.skills = (function () {
           </select>
           <label class="sk-inline"><input type="checkbox" id="sk-seulement" ${filtre.seulement ? 'checked' : ''}> Seulement les appliquées</label>
           <button class="btn btn-grand btn-petit" id="sk-sugg">✨ Appliquer les suggestions</button>
+          <button class="btn btn-grand btn-petit" id="sk-tout">✓ Appliquer toutes</button>
+          <button class="btn btn-petit" id="sk-rien">✕ Annuler toutes</button>
+          <button class="btn btn-petit" id="sk-plier">⊟ Tout plier</button>
+          <button class="btn btn-petit" id="sk-deplier">⊞ Tout déplier</button>
           <button class="btn btn-petit" id="sk-export">⬇ Fiches (Markdown)</button>
         </div>
         ${nbApp ? `<div class="sk-barre"><div class="sk-barre-in" style="width:${Math.round(appliquees().reduce((s, c) => s + avancement(c.id).pct, 0) / (nbApp || 1))}%"></div></div>
@@ -287,6 +333,18 @@ App.skills = (function () {
       App.ui.toast(n ? (n + ' compétence' + (n > 1 ? 's' : '') + ' appliquée' + (n > 1 ? 's' : '') + ' au projet')
                       : 'Toutes les compétences pertinentes sont déjà appliquées');
     };
+    zone.querySelector('#sk-tout').onclick = () => {
+      const n = appliquerToutes();
+      rendre();
+      App.ui.toast(n ? n + ' compétence(s) appliquée(s) au projet' : 'Toutes les compétences sont déjà appliquées');
+    };
+    zone.querySelector('#sk-rien').onclick = () => {
+      const n = annulerToutes();
+      rendre();
+      App.ui.toast(n ? n + ' compétence(s) retirée(s) du projet' : 'Aucune compétence n\'était appliquée');
+    };
+    zone.querySelector('#sk-plier').onclick = () => { toutPlier(false); rendre(); };
+    zone.querySelector('#sk-deplier').onclick = () => { toutPlier(true); rendre(); };
     zone.querySelector('#sk-export').onclick = () => {
       C().telecharger(C().getProjet().nom.replace(/[^\w\-]+/g, '_') + '-competences.md', exportMarkdown(), 'text/markdown', true);
       App.ui.toast('Fiches des compétences exportées');
@@ -306,6 +364,16 @@ App.skills = (function () {
         rendre();
       };
     });
+    zone.querySelectorAll('[data-sel-skill]').forEach(cb => {
+      cb.onchange = () => {
+        const v = basculer(cb.dataset.selSkill, cb.checked);
+        rendre();
+        App.ui.toast(v ? 'Compétence sélectionnée' : 'Compétence retirée');
+      };
+    });
+    zone.querySelectorAll('[data-pli]').forEach(b => {
+      b.onclick = () => { basculerOuverte(b.dataset.pli); rendre(); };
+    });
     zone.querySelectorAll('[data-fiche]').forEach(b => {
       b.onclick = () => {
         const c = parId(b.dataset.fiche);
@@ -319,22 +387,31 @@ App.skills = (function () {
   function carte(c) {
     const est = appliquee(c.id);
     const a = avancement(c.id);
+    const ouverte = estOuverte(c.id);
     const g = { bloquant: 'sk-g-bloquant', majeur: 'sk-g-majeur', mineur: 'sk-g-mineur' };
     return `
-      <div class="sk-card${est ? ' sk-card-on' : ''}">
+      <div class="sk-card${est ? ' sk-card-on' : ''}" id="sk-card-${c.id}" data-sk="${c.id}">
         <div class="sk-tete">
+          <label class="sk-case" title="Sélectionner pour ce projet">
+            <input type="checkbox" data-sel-skill="${c.id}" ${est ? 'checked' : ''}>
+          </label>
           <div class="sk-icone">${c.icone || '📘'}</div>
           <div class="sk-titres">
-            <div class="sk-nom">${ech(c.nom)} <span class="sk-fam">${ech(c.famille)}</span></div>
+            <button class="sk-pli" data-pli="${c.id}" title="Plier / déplier la fiche">
+              <span class="sk-fleche">${ouverte ? '▾' : '▸'}</span>
+              <span class="sk-nom">${ech(c.nom)}</span>
+            </button>
+            <span class="sk-fam">${ech(c.famille)}</span>
             <div class="hint">${ech(c.resume)}</div>
             <div class="sk-lots">${(c.lots || []).map(l => `<span class="sk-lot">lot ${ech(l)}</span>`).join('')}</div>
+            ${est ? `<div class="sk-avance">${a.faits}/${a.total} points de contrôle · ${a.pct} %</div>` : ''}
           </div>
           <div class="sk-actions">
-            <button class="btn btn-petit ${est ? '' : 'btn-grand'}" data-appl="${c.id}">${est ? '✓ Appliquée' : '+ Appliquer'}</button>
+            <button class="btn btn-petit ${est ? '' : 'btn-grand'}" data-appl="${c.id}">${est ? '✓ Sélectionnée' : '+ Sélectionner'}</button>
             <button class="btn btn-petit btn-gris" data-fiche="${c.id}">⬇ Fiche</button>
           </div>
         </div>
-        ${est ? `
+        ${est && ouverte ? `
           <div class="sk-corps">
             <div class="sk-col">
               <div class="carte-sous">Méthode</div>
@@ -361,12 +438,15 @@ App.skills = (function () {
                 </table>` : ''}
             </div>
           </div>` : ''}
+        ${est && !ouverte ? `<div class="sk-replie">Fiche pliée — cliquez sur le titre pour voir la méthode, les contrôles et les ratios.</div>` : ''}
+        ${!est ? `<div class="sk-replie">Compétence non sélectionnée : cochez-la pour l'appliquer à ce projet (méthode, contrôles et ratios).</div>` : ''}
       </div>`;
   }
 
   return {
     liste, parId, familles, parLot, appliquee, basculer, appliquees, appliqueesIds,
     coche, basculerPoint, avancement, pointsOuverts, suggerees, appliquerSuggerees,
-    ficheMarkdown, exportMarkdown, rendre, COMPETENCES
+    ficheMarkdown, exportMarkdown, rendre, COMPETENCES,
+    appliquerToutes, annulerToutes, estOuverte, basculerOuverte, toutPlier, ouvrir
   };
 })();

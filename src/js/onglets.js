@@ -5,7 +5,7 @@
    le bouton est créé dans #onglets, la section dans #tabs, et le rendu est
    branché sur App.ui / App.onglets.
 
-   Utilisé par js/plan-metre-ui.js (« Plan & métré »), js/skills.js (« Compétences »)
+   Utilisé par js/plan-metre-ui.js (« Plan »), js/skills.js (« Compétences »)
    et js/audit.js (« Audit »).
    ============================================================================ */
 window.App = window.App || {};
@@ -51,13 +51,20 @@ App.onglets = (function () {
         zone.appendChild(s);
       }
     });
+    /* l'onglet Plan vient AVANT Métré : on dessine le plan, puis on vérifie
+       les quantités. Les onglets venant des modules sont ajoutés en fin de nav,
+       on replace donc les deux boutons dans l'ordre du métier. */
+    const plan = nav.querySelector('.tab-btn[data-tab="planmetre"]');
+    const metre = nav.querySelector('.tab-btn[data-tab="metre"]');
+    if (plan && metre) nav.insertBefore(plan, metre);
+
     /* quelques onglets supplémentaires tiennent mal sur une hauteur d'écran :
        la nav est déjà défilante (overflow-y: auto) */
   }
 
   function init() {
     /* enregistrement des onglets fournis par les modules présents */
-    if (App.planMetreUi && App.planMetreUi.rendre) ajouter('planmetre', '📐 Plan & métré', App.planMetreUi.rendre);
+    if (App.planMetreUi && App.planMetreUi.rendre) ajouter('planmetre', '📐 Plan', App.planMetreUi.rendre);
     if (App.skills && App.skills.rendre) ajouter('skills', '🧠 Compétences', App.skills.rendre);
     if (App.audit && App.audit.rendre) ajouter('audit', '🔍 Audit', App.audit.rendre);
 

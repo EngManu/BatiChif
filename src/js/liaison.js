@@ -1,7 +1,7 @@
 /* ===== js/liaison.js ==========================================================
    BatiChif — le chef d'orchestre des onglets
 
-   Un seul plan fait foi : celui chargé dans « Plan & métré ». Ce module le
+   Un seul plan fait foi : celui chargé dans l'onglet « Plan ». Ce module le
    déclare comme plan actif du projet, synchronise les pièces, puis lance le
    **chiffrage par défaut** : les agents métier produisent leur lot, et les
    indivisibles que le plan ne dessine pas (interrupteurs, prises, plinthes,
@@ -220,7 +220,7 @@ App.liaison = (function () {
     const etatTxt = nomPlan
       ? '<b>Plan actif :</b> ' + ech(nomPlan) + (e.locaux ? ' · ' + e.locaux + ' local(aux)' : '') +
         ' · ' + C().fmt(e.surface, 2) + ' m²' + (e.echelle ? ' · ' + C().fmt(e.echelle, 1) + ' px/m' : '')
-      : '<b>Aucun plan actif</b> — chargez un plan dans « Plan & métré » ou générez la démo';
+      : '<b>Aucun plan actif</b> — ouvrez l\'onglet « Plan » (fichier, plan vierge ou démo)';
     const chTxt = ch
       ? '<b>Chiffrage par défaut :</b> ' + C().fmt(ch.ht, 2) + ' € HT · ' + ch.ouvrages + ' ouvrages' +
         (ch.indivisibles ? ' · ' + ch.indivisibles + ' indivisible(s) ajouté(s)' : '') +
@@ -237,7 +237,7 @@ App.liaison = (function () {
         <span class="lb-pousse"></span>
         <div class="lb-actions">
           <button class="btn btn-grand btn-petit" data-lb="chiffrer">⚡ Chiffrage par défaut</button>
-          <button class="btn btn-petit" data-lb="plan">📐 Plan & métré</button>
+          <button class="btn btn-petit" data-lb="plan">📐 Plan</button>
           ${nomPlan ? '' : '<button class="btn btn-petit" data-lb="demo">🧪 Démo</button>'}
         </div>
       </div>`;

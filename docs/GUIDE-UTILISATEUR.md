@@ -24,10 +24,32 @@ lisible immédiatement.
   reprendre un dossier, comparer plusieurs projets dans une analyse de
   portefeuille (PDF ou Excel).
 
-## 2. Plan & métré — dessiner, coter, valider
+## 2. Plan — dessiner, coter, valider
+
+C'est le premier onglet de travail (il précède **Métré**). Il ne montre que ce
+dont vous avez besoin à l'instant : trois panneaux se replient, et **⛶ Plan seul**
+ne laisse que le plan.
+
+| Bouton | Effet |
+| --- | --- |
+| **◧ Locaux** | affiche / masque la liste des étages et des locaux |
+| **◨ Propriétés** | affiche / masque le panneau de réglage à droite |
+| **▤ Tableaux** | affiche / masque les quantités et les P.U (repliés par défaut) |
+| **⛶ Plan seul** | replie tout, pour travailler sur le dessin sans distraction |
 
 C'est l'onglet de travail sur plan. Il remplace le crayon, la règle et le
 tableau de report : tout ce qui est mesuré ici alimente le chiffrage.
+
+### 2.0 Travailler sans plan
+
+**＋ Plan vierge** (barre de l'onglet, ou dans le message d'accueil) crée une zone
+de travail à l'échelle : largeur et profondeur du bâtiment en mètres, échelle de
+travail en px/m. Une grille au mètre apparaît (trait fort tous les 5 m) :
+dessinez les pièces à la souris comme sur un plan scanné. Les surfaces, les murs,
+les plinthes et le chiffrage par défaut fonctionnent exactement de la même façon.
+
+C'est la bonne réponse quand l'affaire n'a pas de plan numérique : on modélise
+selon son besoin, on garde les mêmes métrés et les mêmes documents.
 
 ### 2.1 Charger le plan
 
@@ -76,6 +98,16 @@ et les remises à zéro.
 bouton du milieu (ou `Maj`+glisser) déplace le plan.
 
 ### 2.4 Régler un local
+
+À droite, les réglages sont rangés en blocs pliables : **Dimensions et finitions**,
+**Ouvertures**, **Utilités**, **Note de métré**. Deux blocs sont ouverts d'emblée,
+les autres s'ouvrent d'un clic.
+
+En bas du panneau, la rubrique **« Éléments de métré de ce local »** montre ce que
+ce local exige réellement : sol (et sa finition), murs nets, plafond, plinthes,
+faïence, ouvertures déduites, prises, points d'eau, chauffage en kW. Le bouton
+**→ Voir dans Métré** ouvre l'onglet Métré sur le détail du plan, et là, un bouton
+**✎ Modifier** ramène sur le local.
 
 Panneau de droite : **nom**, **usage** (13 types : séjour, chambre, cuisine,
 salle de bain, WC, bureau, circulation, entrée, local technique, buanderie,
@@ -130,7 +162,17 @@ Le bouton **🧪 Démo** (barre de l'onglet ou bandeau) génère un plan de mais
 10 × 7 m avec 7 locaux équipés, son métré, puis le chiffrage par défaut : toute
 la chaîne en un clic, sans charger de fichier.
 
-### 2.6 Quantités et prix unitaires
+### 2.6 Paramètres : une fenêtre compacte
+
+**⚙ Paramètres du plan (DCE)** est désormais une fenêtre réduite en quatre sections
+pliables :
+
+1. **Affaire** — références du marché (ouverte par défaut) ;
+2. **Échelle du plan** — calibrage sur une cote ou pixels par mètre (ouverte) ;
+3. **Hypothèses de métré** — hauteurs, ouvertures, pertes, TVA (pliable) ;
+4. **Remise à zéro** — P.U par défaut, vidage du métré (pliable).
+
+### 2.7 Quantités et prix unitaires
 
 En bas de l'écran, deux tableaux :
 
@@ -149,7 +191,7 @@ Puis :
   avec l'en-tête d'affaire du DCE ;
 - **Exporter / Importer le métré (JSON)** : pour archiver ou échanger un métré.
 
-### 2.7 Ce que l'onglet refuse de faire
+### 2.8 Ce que l'onglet refuse de faire
 
 - Il ne devine pas l'échelle : sans calibrage, pas de surfaces.
 - Il ne fusionne pas deux annotations qui se chevauchent : à vous de corriger.
@@ -158,7 +200,10 @@ Puis :
 
 ## 3. Métré — vérifier avant de chiffrer
 
-Le métré affiche les pièces du plan actif puis les quantités par pièce et par lot. Toute quantité doit
+Le métré affiche les pièces du plan actif, puis **Détail du plan** : un tableau par
+local (sol, périmètre, murs, plafond, plinthes, ouvertures) avec un bouton
+**✎ Modifier** qui ramène directement sur le local dans l'onglet Plan. Viennent
+ensuite les quantités par lot et la synthèse de lecture. Toute quantité doit
 pouvoir répondre à trois questions : **d'où vient-elle**, **quelle formule**,
 **quel plan**. Les quantités sans formule sont signalées par l'audit.
 
@@ -181,6 +226,11 @@ la plus fréquente en chiffrage (voir `skills/chiffrage-dqe/SKILL.md`).
 
 ## 5. Compétences — passer le dossier au crible métier
 
+En haut de l'onglet : **✓ Appliquer toutes**, **✕ Annuler toutes**, **⊟ Tout plier**,
+**⊞ Tout déplier**. Chaque fiche a une case à cocher (sélection pour ce projet) et
+se plie d'un clic sur son titre — les fiches sont **pliées par défaut**, la liste
+reste donc lisible même avec 27 compétences.
+
 L'onglet **Compétences** liste les 27 fiches. Deux façons de travailler :
 
 - **Appliquer les suggestions** : la plateforme retient les fiches pertinentes
@@ -192,7 +242,30 @@ Une fiche appliquée ouvre sa **méthode**, ses **formules**, ses **ratios** et 
 point, c'est acter qu'on l'a vérifié : l'avancement se suit et les points
 restants alimentent l'audit. Chaque fiche s'exporte en Markdown (`⬇ Fiche`).
 
+## 5 bis. Planning — régler les durées, ajouter des tâches
+
+Le planning se génère depuis les cadences, puis reste **entre vos mains** :
+
+| Action | Comment |
+| --- | --- |
+| Changer une durée | saisir la valeur dans la colonne **Durée (j)** : dates et Gantt se recalculent |
+| Renommer | cliquer le nom de la tâche et taper |
+| Ajouter une tâche | saisir un nom, choisir un lot et une durée, puis **＋ Tâche** |
+| Ajouter un jalon | saisir un nom puis **◆ Jalon** (durée 0, affiché en losange) |
+| Réordonner | flèches **↑ ↓** en fin de ligne |
+| Supprimer | **✕** en fin de ligne |
+| Repartir des cadences | **↻ Régénérer** (les lignes ajoutées à la main sont perdues) |
+
+Le total de jours, la date de fin prévue et l'export CSV suivent immédiatement.
+
 ## 6. Audit — savoir si le dossier peut sortir
+
+Chaque constat porte un bouton **Corriger →** : la plateforme ouvre l'onglet
+concerné (prix, TVA, marge, complétude, planning, compétences…) et **surligne en
+orange la zone à modifier**. Les points de contrôle métier ont un bouton
+**Traiter →** qui ouvre la fiche de la compétence correspondante, dépliée.
+Idem dans **Arbitrage** : chaque point non résolu propose **Aller à la zone à
+régler →**.
 
 L'audit ne juge pas la justesse des prix : il vérifie la **cohérence**.
 

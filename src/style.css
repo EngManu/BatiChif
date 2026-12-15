@@ -567,3 +567,83 @@ tr:has(.doc-input:focus) td { background: #f0f9ff; }
 .pm-recap .pm-ttc b { color: var(--accent-fonce); }
 .pm-journal { margin: 0; padding-left: 18px; font-size: 12.5px; color: var(--encre-douce); }
 .pm-journal li { margin: 3px 0; }
+
+/* ============================================================
+   v1.4 — Plan allégé, panneaux repliables, navigation transversale
+   ============================================================ */
+
+/* --- onglet Plan : on masque les panneaux pour ne garder que le plan --- */
+.pm-corps.pm-sans-gauche { grid-template-columns: minmax(0, 1fr) 300px; }
+.pm-corps.pm-sans-gauche .pm-gauche { display: none; }
+.pm-corps.pm-sans-droite { grid-template-columns: 248px minmax(0, 1fr); }
+.pm-corps.pm-sans-droite .pm-droite { display: none; }
+.pm-corps.pm-sans-gauche.pm-sans-droite { grid-template-columns: minmax(0, 1fr); }
+.pm-bas.pm-cache { display: none; }
+.pm-vue { display: inline-flex; gap: 4px; align-items: center; }
+.pm-bascule.on { background: #0891b2; border-color: #0891b2; color: #fff; }
+
+/* --- blocs pliables (propriétés, paramètres) --- */
+.pm-acc { border: 1px solid var(--bord); border-radius: 10px; margin: 6px 0; padding: 0 8px 6px; }
+.pm-acc > summary, .pm-acc-sec > summary {
+  cursor: pointer; font-weight: 600; font-size: 12.5px; color: #0f172a;
+  padding: 7px 2px; list-style: none; display: flex; align-items: center; gap: 6px;
+}
+.pm-acc > summary::-webkit-details-marker, .pm-acc-sec > summary::-webkit-details-marker { display: none; }
+.pm-acc > summary::before, .pm-acc-sec > summary::before { content: '▸'; color: #0891b2; font-size: 11px; }
+.pm-acc[open] > summary::before, .pm-acc-sec[open] > summary::before { content: '▾'; }
+.pm-acc-sec { border-top: 1px solid var(--bord); padding: 4px 2px 8px; }
+.pm-acc-sec:first-of-type { border-top: 0; }
+.pm-sec-titre { font-size: 13px; }
+.pm-tab-pont { width: 100%; border-collapse: collapse; font-size: 12px; }
+.pm-tab-pont td { padding: 3px 2px; border-bottom: 1px dashed var(--bord); }
+.pm-tab-pont td:last-child { text-align: right; white-space: nowrap; }
+.pm-pont { background: #f8fbfd; }
+
+/* --- fenêtre de paramètres plus compacte --- */
+.pm-modale-boite.pm-modale-compact { width: min(620px, 92vw); }
+.pm-modale-boite { max-height: 84vh; }
+.pm-modale-boite .pm-modale-corps { padding: 10px 14px 6px; }
+
+/* --- surlignage de la zone à corriger (audit, compétences, plan) --- */
+.surligne {
+  outline: 3px solid #f59e0b !important; outline-offset: 2px;
+  border-radius: 8px; animation: surligne-pulse 1.2s ease-in-out 2;
+  background-color: #fffbeb !important;
+}
+@keyframes surligne-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0); }
+  50% { box-shadow: 0 0 0 6px rgba(245, 158, 11, .35); }
+}
+
+/* --- planning éditable --- */
+.pl-table td { vertical-align: middle; }
+.pl-nom-champ { width: 100%; min-width: 180px; border: 1px solid transparent; background: transparent; padding: 3px 4px; }
+.pl-nom-champ:hover, .pl-nom-champ:focus { border-color: var(--bord); background: #fff; }
+.pl-duree-champ { width: 64px; text-align: right; }
+.pl-actions { white-space: nowrap; }
+.pl-actions .btn { padding: 2px 6px; }
+.pl-jalon td { background: #fef9c3; }
+.gantt-jalon .gantt-barre { border-radius: 2px; }
+.gantt-diamant span { font-size: 9px; }
+
+/* --- compétences : sélection et pliage --- */
+.sk-case { display: flex; align-items: center; padding-right: 4px; }
+.sk-case input { width: 18px; height: 18px; cursor: pointer; }
+.sk-pli {
+  background: none; border: 0; padding: 0; cursor: pointer; display: flex; align-items: center; gap: 6px;
+  font-size: 14px; font-weight: 600; color: #0f172a; text-align: left;
+}
+.sk-pli:hover .sk-nom { text-decoration: underline; }
+.sk-fleche { color: #0891b2; font-size: 12px; width: 12px; }
+.sk-avance, .sk-replie { font-size: 11.5px; color: #64748b; padding: 4px 2px 2px; }
+
+/* --- audit / arbitrage : boutons d'action --- */
+.audit-aller { margin-top: 6px; }
+.audit-pt .btn { margin-left: 8px; padding: 1px 7px; font-size: 11px; }
+.arb-aller { margin-top: 6px; }
+
+/* barre du plan plus légère : boutons compacts, deux rangées maximum */
+.pm-barre { gap: 6px; padding: 7px 9px; }
+.pm-barre .btn-petit { padding: 4px 8px; font-size: 12px; }
+.pm-barre .pm-aide { flex-basis: 100%; font-size: 11.5px; color: var(--encre-douce); }
+.pm-barre #pm-defaut { font-weight: 600; }

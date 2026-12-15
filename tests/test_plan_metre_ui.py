@@ -99,9 +99,18 @@ def main():
         verifier("plinthes portes déduites", abs(q["plinthes"] - (14 - 0.9)) < 0.05, str(q["plinthes"]))
         verifier("utilités du type chambre", q["uit"]["prises"] == 4, str(q["uit"]))
         verifier("chauffage estimé", abs(q["chauffageKW"] - 0.6) < 0.02, str(q["chauffageKW"]))
-        verifier("mesures affichées", "12,00 m²" in page.inner_text("#pm-props .pm-mesures"))
+        mesures = page.inner_text("#pm-props .pm-mesures")
+        import re as _re
+        m = _re.search(r"SURFACE\s*([0-9]+,[0-9]+)", mesures, _re.I)
+        surf_affichee = float(m.group(1).replace(",", ".")) if m else -1
+        verifier("mesures affichées", abs(surf_affichee - q["surface"]) < 0.15,
+                 "%s / %s" % (surf_affichee, q["surface"]))
 
         print("5. Deuxième pièce et tableau des quantités")
+        # les tableaux sont désormais dans un panneau repliable : on l'ouvre
+        page.click("#pm-pan-bas")
+        page.wait_for_timeout(250)
+        verifier("panneau tableaux ouvert", page.locator("#pm-bas").is_visible())
         page.click('[data-outil="piece"]')
         for x, y in [(560, 100), (900, 100), (900, 400), (560, 400)]:
             clic_svg(page, x, y)
