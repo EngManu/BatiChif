@@ -2,6 +2,8 @@
 
 **Métré, chiffrage, audit et planning BTP — une plateforme autonome, un registre de compétences métier, un moteur de calcul vérifiable.**
 
+Dépôt : **https://github.com/EngManu/BatiChif.git** · version **1.4** (onglet Plan allégé, navigation transversale)
+
 BatiChif existe en trois pièces qui se complètent et se testent séparément :
 
 | Pièce | Ce que c'est | Où |
@@ -11,6 +13,23 @@ BatiChif existe en trois pièces qui se complètent et se testent séparément :
 | **Le moteur** | L'arithmétique, en Python, sans dépendance : quantités, cascade de prix, planning et chemin critique, audit. Les mêmes règles que la plateforme, utilisables en ligne de commande et en CI. | [`scripts/moteur/`](scripts/moteur/) |
 
 ---
+
+## Publier sur GitHub
+
+Le dépôt distant est préparé (`origin` = `https://github.com/EngManu/BatiChif.git`) ;
+il ne manque qu'une authentification pour écrire.
+
+```bash
+gh auth login && gh auth setup-git          # une fois
+cd "Agent IA/BatiChif"
+./scripts/publier-github.sh                 # diagnostic (n'écrit rien)
+./scripts/publier-github.sh --publier --force
+```
+
+Les historiques étant indépendants (le dépôt distant ne contient que 8 fichiers
+déposés à la main), `--force-with-lease` remplace `main` par l'historique complet.
+Variante sans remplacement : `git push origin v1.4` puis une *pull request*.
+Tout est détaillé dans [`docs/PUBLIER-SUR-GITHUB.md`](docs/PUBLIER-SUR-GITHUB.md).
 
 ## Démarrage rapide
 
