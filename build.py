@@ -8,8 +8,13 @@ Assemble les sources de src/ en un unique fichier HTML ouvrable hors ligne
 
 Ordre d'assemblage = ordre de dépendance des modules.
 
-    python3 build.py            # construit dist/BatiChif.html
-    python3 build.py --check    # construit puis vérifie la taille et les balises
+    python3 build.py                 # construit dist/BatiChif.html
+    python3 build.py --check         # construit puis vérifie taille, balises et index GitHub Pages
+    python3 build.py --pages         # copie aussi l'application en index.html (GitHub Pages)
+
+L'index.html de la racine est la copie exacte de dist/BatiChif.html : GitHub Pages
+sert ainsi l'application à l'adresse courte https://engmanu.github.io/BatiChif/
+(même origine, donc mêmes données locales dans le navigateur).
 """
 from __future__ import annotations
 
@@ -22,6 +27,7 @@ from pathlib import Path
 RACINE = Path(__file__).resolve().parent
 SRC = RACINE / "src"
 DIST = RACINE / "dist"
+INDEX = RACINE / "index.html"   # copie servie par GitHub Pages
 
 # (chemin, description) — l'ordre compte
 MODULES = [
@@ -135,11 +141,19 @@ def verifier(html: str) -> None:
         raise SystemExit("assemblage invalide")
     print(f"  ✓ {len(html):,} caractères, "
           f"{html.count('<script')} blocs script, balises appariées")
+    if INDEX.exists():
+        if INDEX.read_text(encoding="utf-8") != html:
+            print("  ✗ index.html (GitHub Pages) diffère de dist/BatiChif.html"
+                  " — lancer python3 build.py --pages")
+            raise SystemExit("index.html désynchronisé")
+        print("  ✓ index.html identique (GitHub Pages)")
 
 
 def main() -> None:
     ap = argparse.ArgumentParser(description="Assemble BatiChif en fichier autonome")
     ap.add_argument("--check", action="store_true", help="vérifie l'assemblage")
+    ap.add_argument("--pages", action="store_true",
+                    help="écrit aussi index.html à la racine (GitHub Pages)")
     ap.add_argument("--out", default=str(DIST / "BatiChif.html"))
     args = ap.parse_args()
 
@@ -148,6 +162,9 @@ def main() -> None:
     sortie = Path(args.out)
     sortie.write_text(html, encoding="utf-8")
     print(f"écrit : {sortie} ({sortie.stat().st_size:,} octets)")
+    if args.pages:
+        INDEX.write_text(html, encoding="utf-8")
+        print(f"écrit : {INDEX} (copie servie par GitHub Pages)")
     if args.check:
         verifier(html)
 

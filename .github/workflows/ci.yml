@@ -18,12 +18,12 @@ jobs:
       - name: Dépendances de test
         run: python3 -m pip install --quiet pytest
 
-      - name: Assemblage du fichier autonome
-        run: python3 build.py --check
+      - name: Assemblage du fichier autonome (et index.html pour GitHub Pages)
+        run: python3 build.py --check --pages
 
       - name: Le fichier assemblé correspond-il aux sources ?
         run: |
-          git diff --exit-code -- dist/BatiChif.html \
+          git diff --exit-code -- dist/BatiChif.html index.html \
             || (echo "dist/BatiChif.html n'est pas à jour : lancer python3 build.py" && exit 1)
 
       - name: Conformité des skills au format Agent Skills

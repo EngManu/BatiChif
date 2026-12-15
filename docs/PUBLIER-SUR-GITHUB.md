@@ -146,3 +146,30 @@ git push -u origin main --force-with-lease
 gh auth login && gh auth setup-git
 cd "Agent IA/BatiChif" && ./scripts/publier-github.sh --publier --force
 ```
+
+## Mettre l'application en ligne (GitHub Pages)
+
+Le dépôt contient déjà ce qu'il faut : `index.html` à la racine (copie exacte de
+`dist/BatiChif.html`, produite par `python3 build.py --pages`), `.nojekyll` et une
+page `404.html` qui ramène vers l'application.
+
+Activation, une seule fois :
+
+1. https://github.com/EngManu/BatiChif/settings/pages
+2. **Source** : *Deploy from a branch* · **Branch** : `main` · **Folder** : `/ (root)`
+3. **Save** — la publication prend une à deux minutes.
+
+Adresse obtenue : **https://engmanu.github.io/BatiChif/**
+
+> `index.html` est servi à la racine du site : l'URL courte ouvre directement
+> l'application, sans passer par `/dist/`. La copie est vérifiée en CI
+> (`git diff --exit-code -- dist/BatiChif.html index.html`) : impossible d'oublier
+> de la régénérer après une modification des sources.
+
+Ne pas oublier, après toute modification de `src/` :
+
+```bash
+python3 build.py --pages     # ou : make pages
+git add dist/BatiChif.html index.html && git commit -m "…" && git push
+```
+

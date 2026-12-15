@@ -1,5 +1,14 @@
 # BatiChif
 
+## Application en ligne
+
+**https://engmanu.github.io/BatiChif/** — l'application s'ouvre directement
+dans le navigateur (GitHub Pages, service de la branche `main`).
+
+Elle fonctionne aussi **hors ligne** : télécharger `dist/BatiChif.html` et
+l'ouvrir par un double-clic. Le fichier est autonome (aucun serveur, aucune
+installation) ; les données restent dans le navigateur utilisé.
+
 **Métré, chiffrage, audit et planning BTP — une plateforme autonome, un registre de compétences métier, un moteur de calcul vérifiable.**
 
 Dépôt : **https://github.com/EngManu/BatiChif.git** · version **1.4** (onglet Plan allégé, navigation transversale)

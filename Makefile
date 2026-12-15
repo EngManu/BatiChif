@@ -1,10 +1,11 @@
 # BatiChif — raccourcis de développement
 PYTHON ?= python3
 
-.PHONY: all build skills test audit verifier verifier-ui clean aide
+.PHONY: all build pages skills test audit verifier verifier-ui clean aide
 
 aide:
 	@echo "make build     assemble dist/BatiChif.html depuis src/"
+	@echo "make pages     copie aussi index.html (racine, servi par GitHub Pages)"
 	@echo "make skills    génère skills/<id>/SKILL.md depuis src/data/competences/"
 	@echo "make test      lance les 24 tests du moteur"
 	@echo "make audit     audite examples/projet-demo.json"
@@ -12,11 +13,14 @@ aide:
 	@echo "make verifier-ui  parcours navigateur : plan & métré, PDF, liaison et chiffrage par défaut"
 	@echo "make all       tout régénérer"
 
-all: build skills
-	@echo "OK — dist/BatiChif.html et skills/ à jour"
+all: build pages skills
+	@echo "OK — dist/BatiChif.html, index.html et skills/ à jour"
 
 build:
-	$(PYTHON) build.py --check
+	$(PYTHON) build.py --check --pages
+
+pages:
+	$(PYTHON) build.py --pages
 
 skills:
 	$(PYTHON) scripts/generer_skills.py
